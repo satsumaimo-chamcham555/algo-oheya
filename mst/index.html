@@ -184,6 +184,28 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
         total += w
     return total, chosen</pre>
     </article>
+    <article class="card">
+      <h3>Pythonで書くと（プリム法）</h3>
+<pre>import heapq
+
+def prim(n, graph, start=0):    # graph[u] = [(長さ, v), ...]
+    seen = [False] * n
+    seen[start] = True
+    heap = list(graph[start])   # 外へ出る道
+    heapq.heapify(heap)
+    total = 0
+    while heap:
+        w, v = heapq.heappop(heap)  # いちばん短い道
+        if seen[v]:
+            continue            # もうなかま（つなぐと輪っか）
+        seen[v] = True          # なかまに入れる
+        total += w
+        for e in graph[v]:      # 新しく外へ出る道を追加
+            if not seen[e[1]]:
+                heapq.heappush(heap, e)
+    return total</pre>
+      <p style="margin-top:8px;font-size:13px;color:var(--mute)">「外へ出る道の中でいちばん短いもの」を取り出すのに、ダイクストラ法と同じくヒープを使っているよ。</p>
+    </article>
   </div>
 
   <div class="card" style="margin-top:18px">
