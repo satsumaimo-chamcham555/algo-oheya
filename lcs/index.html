@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>最長共通部分列（LCS） ― アルゴリズムのおへや</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+:root{--gold:light-dark(#ffc94d,#e0a92a);
+  --up:light-dark(#7a5bd0,#c3a8f5);--upC:light-dark(#e3d9fb,#4d3d72);
+  --lf:light-dark(#2f8fc9,#8cc8f0);--lfC:light-dark(#d6ecfa,#24445a)}
+.phase{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:6px;min-height:40px}
+.phase .pill{font-size:15px;padding:4px 14px;background:var(--berry);color:#fff}
+.phase .pill.wait{background:var(--pinkSoft);color:var(--berry)}
+.phase .pill.ok{background:var(--mint);color:#fff}
+.say{color:var(--mute);font-size:16px}
+.say b{color:var(--ink)}
+.calc{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;min-height:46px;margin:6px 0 12px;font-weight:700}
+.calc .opt{border-radius:14px;padding:6px 14px;font-size:15px;line-height:1.6;background:var(--off);border:2.5px solid var(--line)}
+.calc .opt small{font-size:13px;color:var(--mute)}
+.calc .opt b{font:700 22px/1 var(--num);margin-left:2px}
+.calc .opt.d{border-color:var(--pink);background:var(--pinkSoft)}
+.calc .opt.u{border-color:var(--up);background:var(--upC)}
+.calc .opt.l{border-color:var(--lf);background:var(--lfC)}
+.calc .opt.win{box-shadow:0 0 0 3px var(--gold)}
+.calc .res{font:700 26px/1 var(--num);color:var(--berry)}
+.calc .arrow{color:var(--mute)}
+q{quotes:"「" "」";font-weight:700;color:var(--ink)}
+
+/* 文字列 */
+.words{display:grid;gap:10px;margin-bottom:12px}
+.word{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.word .lbl{font-weight:900;font-size:15px;width:2.2em;color:var(--mute)}
+.tiles{display:flex;gap:4px;flex-wrap:wrap}
+.tile{min-width:40px;height:44px;padding:0 6px;border-radius:12px;background:var(--panel);border:2.5px solid var(--line);display:flex;align-items:center;justify-content:center;font:700 22px var(--num);transition:transform .15s}
+.tile.pre{background:var(--off)}
+.tile.now{border-color:var(--berry);background:var(--berry);color:#fff;transform:translateY(-4px)}
+.tile.eq{border-color:var(--pink);background:var(--pink);color:#fff;transform:translateY(-4px)}
+.tile.hit{background:var(--gold);border-color:var(--gold)}
+.tile.rest{opacity:.4}
+
+/* 表 */
+.bagrow{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.tblwrap{overflow-x:auto;padding-bottom:4px}
+table.dp{border-collapse:separate;border-spacing:3px;margin:0 auto;font-family:var(--num)}
+.dp th{font:700 18px var(--num);color:var(--mute);padding:2px 6px;min-width:36px;height:34px}
+.dp th.sm{font-size:11px;font-family:var(--font)}
+.dp th.hc{color:#fff;background:var(--berry);border-radius:12px}
+.dp th.he{background:var(--pink)}
+.dp td{width:clamp(32px,4.4vw,46px);height:clamp(32px,4.2vw,44px);text-align:center;border-radius:10px;background:var(--off);border:2px solid var(--line);font-weight:700;font-size:clamp(14px,1.6vw,19px);transition:transform .15s}
+.dp td.empty{color:transparent;background:transparent;border-style:dashed}
+.dp td.d{border-color:var(--pink);background:var(--pinkSoft);border-width:3px}
+.dp td.u{border-color:var(--up);background:var(--upC);border-width:3px}
+.dp td.l{border-color:var(--lf);background:var(--lfC);border-width:3px}
+.dp td.cur{border-color:var(--berry);border-width:3px;transform:scale(1.08)}
+.dp td.wrote{background:var(--berry);color:#fff;border-color:var(--berry);transform:scale(1.1)}
+.dp td.tr{background:var(--gold);border-color:var(--gold)}
+.dp td.trm{background:var(--gold);border-color:var(--berry);border-width:3px}
+.dp td.tlook{box-shadow:0 0 0 3px var(--pink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:12px}
+.legend span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;background:var(--k);border:2.5px solid var(--b,transparent)}
+.keys{font-size:13px}
+
+.side{display:grid;gap:14px}
+.side .card{padding:16px 18px}
+.side small{display:block;font-size:13px;color:var(--mute);margin-bottom:8px}
+.ans{display:flex;gap:4px;flex-wrap:wrap;min-height:44px}
+.ans em{font-style:normal;font-size:14px;color:var(--mute);align-self:center}
+.nums{display:flex;gap:18px;flex-wrap:wrap}
+.nums b{font:700 28px/1 var(--num);color:var(--pink)}
+.nums span{font-size:13px;color:var(--mute)}
+.custom{display:grid;gap:8px}
+.custom[hidden]{display:none}
+.banner q{color:#fff}
+.custom input{font:inherit;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--panel);color:var(--ink);width:100%}
+
+.banner .k{font:700 1.4em/1 var(--num)}
+.banner .note{font-weight:500;font-size:16px;opacity:.9}
+.guess{display:flex;flex-wrap:wrap;gap:8px}
+.guess button{background:transparent;color:#fff;border-color:rgba(255,255,255,.6);min-height:38px;font-size:17px;font-family:var(--num)}
+.guess button[aria-pressed=true]{background:#fff;color:var(--berry);border-color:#fff}
+
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.how h3{margin:0 0 8px;font-size:20px;font-weight:900}
+.how p,.how ol{margin:0 0 10px;font-size:15px}
+.how ol{padding-left:1.3em}
+pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+.try{margin:0;padding-left:1.3em}
+.try li{margin:4px 0}
+@media(max-width:960px){.bagrow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div>
+    <a class="home-link" href="../">🏠 おうちにもどる</a>
+    <h1>最長共通部分列（LCS）</h1>
+    <p class="sub">2つのことばから、順番はそのままに、とびとびでいいので「どちらにも入っている文字の並び」をいちばん長く取り出す。</p>
+  </div>
+  <div class="ctrl">
+    <label for="preset">ことば
+      <select id="preset">
+        <option value="いちごだいふく|いちごみるく">いちごだいふく ／ いちごみるく</option>
+        <option value="さくらもち|さくらんぼ" selected>さくらもち ／ さくらんぼ</option>
+        <option value="おかしのいえ|かしわもちのえ">おかしのいえ ／ かしわもちのえ</option>
+        <option value="ABCBDAB|BDCABA">ABCBDAB ／ BDCABA（教科書の例）</option>
+        <option value="custom">自分で入力する</option>
+      </select>
+    </label>
+    <label for="sp">速さ
+      <input id="sp" type="range" min="0" max="100" value="45">
+    </label>
+    <button id="back" type="button">1手戻る</button>
+    <button id="step" type="button">1手進む</button>
+    <button id="row" type="button">1行進む</button>
+    <button id="go" class="btn-main" type="button">スタート</button>
+    <button id="rs" type="button">リセット</button>
+  </div>
+</header>
+
+<main class="band" style="padding-top:0">
+  <div class="bagrow">
+    <section class="card" aria-label="表">
+      <div class="words">
+        <div class="word"><span class="lbl">A</span><div class="tiles" id="ta"></div></div>
+        <div class="word"><span class="lbl">B</span><div class="tiles" id="tb"></div></div>
+      </div>
+      <div class="phase">
+        <span class="pill wait" id="ph">じゅんび</span>
+        <span class="say" id="say"></span>
+      </div>
+      <div class="calc" id="calc"></div>
+      <div class="tblwrap"><table class="dp" id="dp"></table></div>
+      <div class="legend">
+        <span style="--k:var(--pinkSoft);--b:var(--pink)">同じ文字のとき：両方から1文字へらした答え</span>
+        <span style="--k:var(--upC);--b:var(--up)">A を1文字へらした答え（すぐ上）</span>
+        <span style="--k:var(--lfC);--b:var(--lf)">B を1文字へらした答え（すぐ左）</span>
+        <span style="--k:var(--berry)">いま書いたマス</span>
+        <span style="--k:var(--gold)">答えをさかのぼった道</span>
+        <span class="keys">Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card">
+        <small>表の1マスの意味</small>
+        <div style="font-size:15px;line-height:1.7">「A の<b>最初の i 文字</b>」と「B の<b>最初の j 文字</b>」の、共通部分列の<b>いちばん長い長さ</b>。<br>いちばん右下のマスが、ことばぜんぶどうしの答え。</div>
+      </div>
+      <div class="card">
+        <small>見つけた共通部分列</small>
+        <div class="ans" id="ans"><em>表をうめ終わったら、さかのぼって見つけるよ</em></div>
+      </div>
+      <div class="card">
+        <small>表のマスの数 と A の部分列の数</small>
+        <div class="nums">
+          <div><b id="cells">0</b><span> マス</span></div>
+          <div><b id="combos">0</b><span> とおり</span></div>
+        </div>
+      </div>
+      <div class="card custom" id="customBox" hidden>
+        <small>自分で入力（それぞれ10文字まで）</small>
+        <input id="ia" maxlength="10" value="ねこのしっぽ" aria-label="ことば A">
+        <input id="ib" maxlength="10" value="こねこのぽっけ" aria-label="ことば B">
+        <button id="useCustom" type="button">このことばでやる</button>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<div class="banner" id="res" aria-live="polite"></div>
+
+<section class="band" aria-labelledby="howTitle">
+  <h2 id="howTitle">しくみをのぞいてみよう</h2>
+  <div class="how">
+    <article class="card">
+      <h3>部分列ってなに？</h3>
+      <p>ことばから、<b>とびとびでいいので、順番は変えずに</b>文字を取り出したもの。</p>
+      <p>「さくらもち」の部分列：「さら」「くもち」「さくら」…<br>「らさ」は順番が逆なのでダメ。</p>
+      <p>2つのことばの<b>どちらの部分列にもなっているもの</b>が共通部分列。その中でいちばん長いものが LCS。</p>
+      <p>文章の「変更点を見つける」機能や、DNA の似ているところ探しに使われているよ。</p>
+    </article>
+    <article class="card">
+      <h3>1マスの決め方</h3>
+      <p>A の最初の i 文字と、B の最初の j 文字を見るとき、それぞれの<b>最後の文字</b>に注目する。</p>
+      <ol>
+        <li><b>同じ文字</b>なら、その文字を使える。<br>→ 両方から最後の1文字を取りのぞいた答え（ななめ上）＋ 1</li>
+        <li><b>ちがう文字</b>なら、どちらかの最後の文字は使えない。<br>→ A の最後をあきらめた答え（すぐ上）と、B の最後をあきらめた答え（すぐ左）の大きい方</li>
+      </ol>
+    </article>
+    <article class="card">
+      <h3>Pythonで書くと</h3>
+<pre>def lcs(A, B):
+    m, n = len(A), len(B)
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if A[i - 1] == B[j - 1]:     # 最後の文字が同じ
+                dp[i][j] = dp[i - 1][j - 1] + 1
+            else:                        # ちがう
+                dp[i][j] = max(dp[i - 1][j],   # A を1文字へらす
+                               dp[i][j - 1])   # B を1文字へらす
+    return dp[m][n]</pre>
+      <p style="margin-top:8px;font-size:13px;color:var(--mute)">ナップサック問題と同じで、小さい問題の答えを表にメモして使い回しているよ。</p>
+    </article>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin:0 0 6px;font-size:20px;font-weight:900">ためしてみよう</h3>
+    <ol class="try">
+      <li>どのマスも、すぐ上・すぐ左のマスより小さくなることはない？ どうしてだろう？</li>
+      <li>表の数字が1ふえるのは、どんなマス？ そのマスの行と列の文字を見てみよう。</li>
+      <li>教科書の例（ABCBDAB と BDCABA）で、答えの長さは？ 共通部分列はひとつだけ？</li>
+      <li>自分の名前と友だちの名前、好きな食べ物どうし…で試してみよう。</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="foot">アルゴリズムのおへや ・ 4F 動的計画法</footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+let A = [], B = [], m = 0, n = 0, timer = null;
+let S, gen, pending, steps = 0, quiet = false, flash = {}, done = false, guess = null, answer = 0, opts = [];
+
+/* ---------- ことば ---------- */
+function setWords(a, b) { A = [...a]; B = [...b]; m = A.length; n = B.length; }
+function solve() {
+  const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+    dp[i][j] = A[i - 1] === B[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+  return dp[m][n];
+}
+const pre = (W, k) => k === 0 ? `<q>（なし）</q>` : `<q>${W.slice(0, k).join("")}</q>`;
+
+/* ---------- 動的計画法（1手ごとに知らせる） ---------- */
+function* fill() {
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) { yield { t: "look", i, j }; yield { t: "write", i, j }; }
+  yield { t: "tstart" };
+  let i = m, j = n;
+  while (i > 0 && j > 0) {
+    yield { t: "tlook", i, j };
+    if (A[i - 1] === B[j - 1]) { yield { t: "tmatch", i, j }; i--; j--; }
+    else if (S.dp[i - 1][j] >= S.dp[i][j - 1]) { yield { t: "tup", i, j }; i--; }
+    else { yield { t: "tleft", i, j }; j--; }
+  }
+  yield { t: "end" };
+}
+const STEP = new Set(["look", "write", "tlook", "tmatch", "tup", "tleft"]);
+
+function fresh() {
+  const dp = Array.from({ length: m + 1 }, (_, i) => Array(n + 1).fill(null).map((_, j) => (i === 0 || j === 0) ? 0 : null));
+  return { dp, ci: -1, cj: -1, tr: [], hitA: [], hitB: [], tracing: false };
+}
+function phase(t, html, calc = "", cls = "") { const ph = $("#ph"); ph.className = "pill " + cls; ph.textContent = t; $("#say").innerHTML = html; $("#calc").innerHTML = calc; }
+function apply(e) {
+  const dp = S.dp;
+  if (e.t === "look" || e.t === "write") {
+    const { i, j } = e, a = A[i - 1], b = B[j - 1], same = a === b;
+    S.ci = i; S.cj = j;
+    const head = `${pre(A, i)} と ${pre(B, j)} の共通部分列は、いちばん長くて何文字？`;
+    if (e.t === "look") {
+      if (same) {
+        flash = { cells: { [`${i - 1},${j - 1}`]: "d", [`${i},${j}`]: "cur" }, eq: true };
+        phase("🔍 くらべる", `${head} 最後の文字は <q>${a}</q> と <q>${b}</q>…<b>同じ！</b>`,
+          `<span class="opt d"><small>この <q>${a}</q> を使える：</small>両方から <q>${a}</q> を取った ${pre(A, i - 1)} と ${pre(B, j - 1)} の答え ${dp[i - 1][j - 1]} ＋ 1 ＝<b>${dp[i - 1][j - 1] + 1}</b></span>`);
+      } else {
+        flash = { cells: { [`${i - 1},${j}`]: "u", [`${i},${j - 1}`]: "l", [`${i},${j}`]: "cur" } };
+        phase("🔍 くらべる", `${head} 最後の文字は <q>${a}</q> と <q>${b}</q>…<b>ちがう</b>。どちらかは使えないので、2通り考える`,
+          `<span class="opt u"><small>A の <q>${a}</q> をあきらめる：</small>${pre(A, i - 1)} と ${pre(B, j)} の答え<b>${dp[i - 1][j]}</b></span>` +
+          `<span class="opt l"><small>B の <q>${b}</q> をあきらめる：</small>${pre(A, i)} と ${pre(B, j - 1)} の答え<b>${dp[i][j - 1]}</b></span>`);
+      }
+    } else {
+      if (same) {
+        dp[i][j] = dp[i - 1][j - 1] + 1;
+        flash = { cells: { [`${i - 1},${j - 1}`]: "d", [`${i},${j}`]: "wrote" }, eq: true };
+        phase("✏️ 書く", `<q>${a}</q> が同じなので、1文字のびる → <b>${dp[i][j]}</b> を書く`,
+          `<span class="opt d win">${dp[i - 1][j - 1]} ＋ 1</span><span class="arrow">→</span><span class="res">${dp[i][j]}</span>`);
+      } else {
+        const U = dp[i - 1][j], L = dp[i][j - 1];
+        dp[i][j] = Math.max(U, L);
+        flash = { cells: { [`${i - 1},${j}`]: U >= L ? "u" : "", [`${i},${j - 1}`]: L > U ? "l" : "", [`${i},${j}`]: "wrote" } };
+        phase("✏️ 書く", `大きい方の <b>${dp[i][j]}</b> を書く`,
+          `<span class="opt u ${U >= L ? "win" : ""}">上 <b>${U}</b></span><span class="opt l ${L > U ? "win" : ""}">左 <b>${L}</b></span><span class="arrow">→</span><span class="res">${dp[i][j]}</span>`);
+      }
+    }
+  } else if (e.t === "tstart") {
+    S.tracing = true; S.ci = -1; S.cj = -1;
+  } else if (e.t === "tlook") {
+    S.ci = e.i; S.cj = e.j; S.tr.push(`${e.i},${e.j}`);
+    const a = A[e.i - 1], b = B[e.j - 1];
+    flash = { cells: { [`${e.i},${e.j}`]: "tlook" }, eq: a === b };
+    phase("🔙 さかのぼる", `右下の答えからさかのぼって、どの文字を使ったか調べる。${pre(A, e.i)} と ${pre(B, e.j)} の最後の文字は <q>${a}</q> と <q>${b}</q>…${a === b ? "<b>同じ！</b>" : "ちがう"}`);
+  } else if (e.t === "tmatch") {
+    S.hitA.push(e.i - 1); S.hitB.push(e.j - 1);
+    S.tr[S.tr.length - 1] = `${e.i},${e.j},m`;
+    flash = { cells: { [`${e.i},${e.j}`]: "tlook", [`${e.i - 1},${e.j - 1}`]: "d" }, eq: true };
+    phase("⭐ 使った文字", `<q>${A[e.i - 1]}</q> は共通部分列に<b>使った文字</b>！ 両方から1文字へらして、ななめ上へ進む`);
+  } else if (e.t === "tup") {
+    flash = { cells: { [`${e.i},${e.j}`]: "tlook", [`${e.i - 1},${e.j}`]: "u" } };
+    phase("⬆️ 上へ", `ちがう文字なので、同じ値をもらってきた方へもどる。すぐ上（A の <q>${A[e.i - 1]}</q> をあきらめた方）が ${S.dp[e.i - 1][e.j]} で同じ → 上へ`);
+  } else if (e.t === "tleft") {
+    flash = { cells: { [`${e.i},${e.j}`]: "tlook", [`${e.i},${e.j - 1}`]: "l" } };
+    phase("⬅️ 左へ", `ちがう文字なので、同じ値をもらってきた方へもどる。すぐ左（B の <q>${B[e.j - 1]}</q> をあきらめた方）が ${S.dp[e.i][e.j - 1]} → 左へ`);
+  }
+}
+
+/* ---------- 画面 ---------- */
+function build() {
+  $("#ta").innerHTML = A.map(c => `<span class="tile">${c}</span>`).join("");
+  $("#tb").innerHTML = B.map(c => `<span class="tile">${c}</span>`).join("");
+  let h = `<tr><th></th><th class="sm">なし</th>${B.map((c, j) => `<th data-j="${j + 1}">${c}</th>`).join("")}</tr>`;
+  for (let i = 0; i <= m; i++) {
+    h += `<tr><th ${i ? `data-i="${i}"` : 'class="sm"'}>${i ? A[i - 1] : "なし"}</th>` +
+      Array.from({ length: n + 1 }, (_, j) => `<td data-k="${i},${j}"></td>`).join("") + `</tr>`;
+  }
+  $("#dp").innerHTML = h;
+  $("#cells").textContent = m * n;
+  $("#combos").textContent = (2 ** m).toLocaleString();
+}
+function paint() {
+  const fc = (flash && flash.cells) || {};
+  const tr = new Set(S.tr.map(k => k.split(",").slice(0, 2).join(","))), trm = new Set(S.tr.filter(k => k.endsWith(",m")).map(k => k.slice(0, -2)));
+  document.querySelectorAll("#dp td").forEach(td => {
+    const [i, j] = td.dataset.k.split(",").map(Number), v = S.dp[i][j];
+    let cls = v === null ? "empty" : "";
+    if (trm.has(td.dataset.k)) cls += " trm"; else if (tr.has(td.dataset.k)) cls += " tr";
+    if (fc[td.dataset.k]) cls += " " + fc[td.dataset.k];
+    td.className = cls.trim();
+    td.textContent = v === null ? "" : v;
+  });
+  document.querySelectorAll("#dp th[data-i]").forEach(th => th.className = +th.dataset.i === S.ci ? "hc" + (flash.eq ? " he" : "") : "");
+  document.querySelectorAll("#dp th[data-j]").forEach(th => th.className = +th.dataset.j === S.cj ? "hc" + (flash.eq ? " he" : "") : "");
+  const tile = (el, k, cur, hits) => {
+    el.className = "tile" + (hits.includes(k) ? " hit" : "") + (k === cur - 1 ? (flash.eq ? " eq" : " now") : (cur > 0 && k < cur - 1 && !S.tracing ? " pre" : "")) + (cur > 0 && k >= cur && !done ? " rest" : "");
+  };
+  [...$("#ta").children].forEach((el, k) => tile(el, k, S.ci, S.hitA));
+  [...$("#tb").children].forEach((el, k) => tile(el, k, S.cj, S.hitB));
+  const word = S.hitA.slice().sort((x, y) => x - y).map(k => A[k]);
+  $("#ans").innerHTML = word.length ? word.map(c => `<span class="tile hit">${c}</span>`).join("") : `<em>${S.tracing ? "さかのぼり中…" : "表をうめ終わったら、さかのぼって見つけるよ"}</em>`;
+}
+
+/* ---------- 進め方 ---------- */
+function nextEv() { const r = gen.next(); return r.done ? null : r.value; }
+function tick() {
+  if (done) return false;
+  steps++; flash = {};
+  let e = pending || nextEv(); pending = null;
+  while (e && !STEP.has(e.t)) { apply(e); e = nextEv(); }
+  if (e) { apply(e); const f = nextEv(); if (f && f.t !== "end") pending = f; }
+  if (!pending) { finish(); if (!quiet) paint(); return false; }
+  if (!quiet) paint();
+  return true;
+}
+function finish() {
+  done = true; stop(); flash = {}; S.ci = -1; S.cj = -1;
+  const v = S.dp[m][n], word = S.hitA.slice().sort((x, y) => x - y).map(k => A[k]).join("");
+  phase("✨ できた！", `いちばん長い共通部分列は <q>${word || "（なし）"}</q> の <b>${v}</b> 文字。A と B の金色の文字が、使った文字だよ`, "", "ok");
+  let hit = "";
+  if (guess !== null) hit = guess === v ? "予想あたり！ 🎉　" : "予想はずれ…！　";
+  $("#res").innerHTML = `<span>${hit}いちばん長い共通部分列は <span class="k">${v}</span> 文字</span><span><q>${word}</q></span>` +
+    `<span class="note">A の部分列はぜんぶで ${(2 ** m).toLocaleString()} とおり。表なら ${m * n} マスで答えが出る！</span>`;
+  $("#go").textContent = "もう一度";
+}
+function showGuess() {
+  $("#res").innerHTML = `<span>いちばん長い共通部分列は何文字？</span><span class="guess">` +
+    opts.map(v => `<button type="button" data-g="${v}" aria-pressed="${guess === v}">${v}</button>`).join("") + `</span>`;
+}
+function makeOpts() {
+  answer = solve();
+  const set = new Set([answer]);
+  const h = [...A, ...B].reduce((s, c) => s + c.codePointAt(0), 0) % 3;  // 答えが毎回まん中にならないように
+  const order = [[-1, 1, -2, 2], [-1, -2, 1, 2], [1, 2, -1, -2]][h];
+  for (const d of order) { if (set.size >= 3) break; if (answer + d >= 0 && answer + d <= Math.min(m, n)) set.add(answer + d); }
+  opts = [...set].sort((a, b) => a - b);
+}
+function reset() {
+  stop();
+  S = fresh(); gen = fill(); pending = null; steps = 0; flash = {}; done = false;
+  build();
+  phase("じゅんび", "「なし」の行と列は、どちらかが空っぽなので答えはぜんぶ 0。上の行から、左から右へうめていくよ。", "", "wait");
+  $("#go").textContent = "スタート";
+  paint(); showGuess();
+}
+function back() {
+  stop();
+  if (steps === 0) return;
+  const t = steps - 1;
+  reset();
+  quiet = true; for (let i = 0; i < t; i++) tick(); quiet = false;
+  paint();
+  if (t > 0) $("#res").innerHTML = (guess !== null ? `<span>予想：${guess} 文字</span>` : "") + "<span>1手ずつ見てみよう</span>";
+  $("#go").textContent = t ? "再開" : "スタート";
+}
+const delay = () => Math.round(1500 * Math.pow(0.955, +$("#sp").value)) + 15;
+function loop() { if (tick()) timer = setTimeout(loop, delay()); }
+function stop() { clearTimeout(timer); timer = null; }
+function toggle() {
+  if (done) reset();
+  if (steps === 0 && !timer) $("#res").innerHTML = guess !== null ? `<span>予想：${guess} 文字　スタート！</span>` : "<span>スタート！</span>";
+  if (timer) { stop(); $("#go").textContent = "再開"; }
+  else { $("#go").textContent = "一時停止"; loop(); }
+}
+function load() {
+  const v = $("#preset").value;
+  $("#customBox").hidden = v !== "custom";
+  if (v === "custom") {
+    const a = $("#ia").value.trim() || "あ", b = $("#ib").value.trim() || "あ";
+    setWords([...a].slice(0, 10).join(""), [...b].slice(0, 10).join(""));
+  } else setWords(...v.split("|"));
+  guess = null; makeOpts(); reset();
+}
+
+$("#go").addEventListener("click", toggle);
+$("#step").addEventListener("click", () => {
+  stop();
+  if (!done) { if (steps === 0) $("#res").innerHTML = "<span>1手ずつ進めてみよう</span>"; $("#go").textContent = "再開"; tick(); }
+});
+$("#row").addEventListener("click", () => {
+  stop();
+  if (done) return;
+  if (steps === 0) $("#res").innerHTML = "<span>1行ずつ進めてみよう</span>";
+  $("#go").textContent = "再開";
+  if (S.tracing) { tick(); return; }
+  const target = S.ci >= 1 && S.dp[S.ci][n] === null ? S.ci : Math.max(S.ci, 0) + 1;
+  quiet = true;
+  let guard = 0;
+  while (!done && guard++ < 1000 && !(target <= m && S.dp[target][n] !== null) && !S.tracing) tick();
+  quiet = false;
+  paint();
+});
+$("#back").addEventListener("click", back);
+$("#rs").addEventListener("click", reset);
+$("#preset").addEventListener("change", load);
+$("#useCustom").addEventListener("click", load);
+$("#res").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; guess = +b.dataset.g; showGuess(); });
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,select")) return;
+  if (e.target.matches("button") && e.code === "Space") return;
+  if (e.code === "Space") { e.preventDefault(); toggle(); }
+  else if (e.key === "ArrowRight") $("#step").click();
+  else if (e.key === "ArrowLeft") back();
+  else if (e.key === "r" || e.key === "R") reset();
+});
+
+load();
+}
+</script>
+</body>
+</html>
