@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ヒープソート ― アルゴリズムのおへや</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+:root{--winC:light-dark(#ffbfd5,#7a3456);--node:light-dark(#fff3f6,#3a2030);--edge:light-dark(#f0c3d3,#6a3a50)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px;align-items:start}
+.phase{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:8px;min-height:40px}
+.phase .pill{font-size:15px;padding:4px 14px;background:var(--berry);color:#fff}
+.phase .pill.wait{background:var(--pinkSoft);color:var(--berry)}
+.phase .pill.ok{background:var(--mint);color:#fff}
+.say{color:var(--mute);font-size:16px}
+.say b{color:var(--ink)}
+.stagebar{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.stagebar span{font-size:13px;font-weight:700;padding:3px 12px;border-radius:999px;background:var(--off);color:var(--mute);border:2px solid var(--line)}
+.stagebar span.on{background:var(--pink);color:#fff;border-color:var(--pink)}
+
+/* 木 */
+svg.tree{display:block;width:100%;height:auto;overflow:visible}
+.edge{stroke:var(--edge);stroke-width:4;stroke-linecap:round;transition:opacity .2s}
+.edge.cut{stroke-dasharray:2 9;opacity:.5}
+.edge.hot{stroke:var(--pink)}
+.node circle{fill:var(--node);stroke:var(--edge);stroke-width:3;transition:fill .15s}
+.node text{font-family:var(--num);font-weight:600;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.node .ix{font-size:13px;fill:var(--mute);font-weight:500}
+.node.fixed circle{fill:var(--mintSoft);stroke:color-mix(in srgb,var(--mint) 50%,transparent)}
+.node.fixed{opacity:.75}
+.node.cmp circle{stroke:var(--pink);stroke-width:6}
+.node.win circle{fill:var(--winC)}
+.node.sw circle{fill:var(--berry);stroke:var(--berry)}
+.node.sw text:not(.ix){fill:#fff}
+.node.pop circle{fill:var(--mint);stroke:var(--mint)}
+.node.pop text:not(.ix){fill:#fff}
+.node .lift{transition:transform .15s}
+.node.cmp .lift{transform:translateY(-5px)}
+.crown{font-size:28px;text-anchor:middle}
+
+/* 配列 */
+.arrlabel{font-size:13px;color:var(--mute);margin:14px 0 6px}
+.arr{display:flex;gap:3px}
+.cell{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1/1.15;max-height:58px;border-radius:9px;
+  background:var(--off);border:2px solid var(--line);font:600 clamp(11px,1.4vw,18px)/1 var(--num);transition:transform .15s,background .15s}
+.cell em{font-style:normal;font-size:10px;font-weight:500;color:var(--mute);margin-top:3px}
+.arr.tiny .cell em{display:none}
+.cell.fixed{background:var(--mintSoft);border-color:color-mix(in srgb,var(--mint) 45%,transparent)}
+.cell.cmp{border-color:var(--pink);border-width:3px;transform:translateY(-4px)}
+.cell.win{background:var(--winC)}
+.cell.sw{background:var(--berry);color:#fff;border-color:var(--berry);transform:translateY(-8px)}
+.cell.sw em{color:#fff}
+.cell.pop{background:var(--mint);color:#fff;border-color:var(--mint);transform:translateY(-8px)}
+.cell.pop em{color:#fff}
+.done .cell{background:var(--mint);color:#fff;border-color:var(--mint)}
+.done .cell em{color:#fff}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:14px}
+.legend span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;background:var(--k);border:2.5px solid var(--b,transparent)}
+.keys{font-size:13px;color:var(--mute)}
+
+.side{display:grid;gap:14px}
+.side .card{padding:16px 18px}
+.side small{display:block;font-size:13px;color:var(--mute)}
+.big{font:700 clamp(40px,4.6vw,58px)/1.05 var(--num);color:var(--pink);font-variant-numeric:tabular-nums}
+.mid{font:700 26px/1.1 var(--num);font-variant-numeric:tabular-nums}
+.unit{font-size:14px;color:var(--mute);margin-left:4px}
+.refs{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline;margin-top:6px}
+.refs b{font:700 22px/1.2 var(--num)}
+.rule{font-size:14px;line-height:1.7}
+.rule code{font-family:var(--num);background:var(--off);border-radius:8px;padding:1px 6px}
+
+.banner .k{font:700 1.4em/1 var(--num)}
+.banner .note{font-weight:500;font-size:16px;opacity:.85}
+.guess{display:flex;flex-wrap:wrap;gap:8px}
+.guess button{background:transparent;color:#fff;border-color:rgba(255,255,255,.6);min-height:38px;font-size:15px}
+.guess button[aria-pressed=true]{background:#fff;color:var(--berry);border-color:#fff}
+
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.how h3{margin:0 0 8px;font-size:20px;font-weight:900}
+.how p,.how ol{margin:0 0 10px;font-size:15px}
+.how ol{padding-left:1.3em}
+pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+.try{margin:0;padding-left:1.3em}
+.try li{margin:4px 0}
+
+@media(max-width:900px){.wrap{grid-template-columns:1fr}.side{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div>
+    <a class="home-link" href="../">🏠 おうちにもどる</a>
+    <h1>ヒープソート</h1>
+    <p class="sub">「大きい数ほど上にいる山（ヒープ）」を作って、てっぺんのいちばん大きい数を1こずつ取り出していく。</p>
+  </div>
+  <div class="ctrl">
+    <label for="n">データ数 n
+      <select id="n"><option>7</option><option selected>15</option><option>31</option></select>
+    </label>
+    <label for="pat">はじめの並び
+      <select id="pat">
+        <option value="rand" selected>バラバラ</option>
+        <option value="near">ほぼそろってる</option>
+        <option value="rev">ぎゃく順</option>
+      </select>
+    </label>
+    <button id="shuffle" type="button">まぜなおす</button>
+    <label for="sp">速さ
+      <input id="sp" type="range" min="0" max="100" value="40">
+    </label>
+    <button id="back" type="button">1手戻る</button>
+    <button id="step" type="button">1手進む</button>
+    <button id="go" class="btn-main" type="button">スタート</button>
+    <button id="rs" type="button">リセット</button>
+  </div>
+</header>
+
+<main class="band wrap" style="padding-top:0">
+  <section class="card" aria-label="ヒープソートのようす">
+    <div class="stagebar"><span id="st1">① 山を作る</span><span id="st2">② てっぺんを取り出す</span></div>
+    <div class="phase">
+      <span class="pill wait" id="ph">じゅんび</span>
+      <span class="say" id="say">木と、その下の配列は同じもの。a[i] の子どもは a[2i+1] と a[2i+2]。</span>
+    </div>
+    <svg class="tree" id="tree" aria-hidden="true"></svg>
+    <div class="arrlabel">配列で見ると（木の上の段から、左から順に並べたもの）</div>
+    <div class="arr" id="arr"></div>
+    <div class="legend">
+      <span style="--k:var(--node);--b:var(--pink)">いまくらべている親子</span>
+      <span style="--k:var(--winC);--b:var(--pink)">その中でいちばん大きい</span>
+      <span style="--k:var(--berry)">入れかえた</span>
+      <span style="--k:var(--mintSoft)">取り出して位置が決まった</span>
+      <span class="keys">Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
+    </div>
+  </section>
+
+  <aside class="side" aria-label="回数とルール">
+    <div class="card">
+      <small>ヒープソートの比較</small>
+      <span class="big" id="k">0</span><span class="unit">回</span>
+      <div><span class="mid" id="x">0</span><span class="unit">回交換</span></div>
+    </div>
+    <div class="card">
+      <small>同じ数列をほかの方法でやると（比較の回数）</small>
+      <div class="refs">
+        <span>マージソート</span><b id="refM">0</b>
+        <span>挿入ソート</span><b id="refI">0</b>
+      </div>
+    </div>
+    <div class="card rule">
+      <small>山（ヒープ）のルール</small>
+      親は、子どもより大きい。<br>だから <b>てっぺん＝いちばん大きい数</b>。<br>
+      <code>a[i]</code> の子ども → <code>a[2i+1]</code> と <code>a[2i+2]</code>
+    </div>
+  </aside>
+</main>
+
+<div class="banner" id="res" aria-live="polite"></div>
+
+<section class="band" aria-labelledby="howTitle">
+  <h2 id="howTitle">しくみをのぞいてみよう</h2>
+  <div class="how">
+    <article class="card">
+      <h3>2つのステップ</h3>
+      <ol>
+        <li><b>山を作る</b>：下の方の小さな山から順に「親は子どもより大きい」に整えていく。親が子どもより小さければ、大きい方の子どもと入れかえて、さらに下へ（ふるい落とし）。</li>
+        <li><b>てっぺんを取り出す</b>：てっぺん（いちばん大きい数）を配列の右はしと入れかえると、その位置はもう決まり。くずれたてっぺんをまたふるい落として、山をなおす。これを山がなくなるまでくり返す。</li>
+      </ol>
+    </article>
+    <article class="card">
+      <h3>どのくらい速い？</h3>
+      <p>山の高さは <b>log₂n 段</b>。ふるい落としは1段おりるごとに2回くらべるので、1回取り出すのに <b>2 log₂n 回</b>くらい。それを n 回くり返すので、全部で <b>2n log₂n 回</b>くらい。</p>
+      <p>マージソートより比較は少し多いけど、<b>はじめの並びがどんなにいじわるでも遅くならない</b>のと、<b>配列の中だけで並べかえられる</b>のがいいところ。</p>
+    </article>
+    <article class="card">
+      <h3>Pythonで書くと</h3>
+<pre>def heap_sort(a):
+    n = len(a)
+    for i in range(n // 2 - 1, -1, -1):  # ① 山を作る
+        sift_down(a, i, n)
+    for end in range(n - 1, 0, -1):      # ② てっぺんを取り出す
+        a[0], a[end] = a[end], a[0]
+        sift_down(a, 0, end)
+
+def sift_down(a, i, size):  # ふるい落とし
+    while True:
+        l, r = 2 * i + 1, 2 * i + 2
+        big = i
+        if l &lt; size and a[l] &gt; a[big]:
+            big = l
+        if r &lt; size and a[r] &gt; a[big]:
+            big = r
+        if big == i:
+            return           # 親がいちばん大きい
+        a[i], a[big] = a[big], a[i]
+        i = big              # さらに下へ</pre>
+    </article>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin:0 0 6px;font-size:20px;font-weight:900">ためしてみよう</h3>
+    <ol class="try">
+      <li>①「山を作る」が終わったとき、てっぺんにいるのはどの数？ どの親子を見ても「親 ＞ 子ども」になっている？</li>
+      <li>「ほぼそろってる」と「ぎゃく順」で、比較の回数はどう変わる？ クイックソート（右はし）とくらべてみよう。</li>
+      <li>木の中の a[3] の子どもはどこ？ 配列のマスと木の丸を見くらべて、2i+1・2i+2 になっているか確かめよう。</li>
+      <li>取り出すたびに、ミント色の「決まった数」が配列の右から左へふえていく。選択ソートと似ているところはどこ？</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="foot">アルゴリズムのおへや ・ 2F 整列</footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+let base = [], n = 15, seed = 43, timer = null;
+let S, gen, pending, steps = 0, quiet = false, flash = {}, hot = new Set(), guess = null, refM = 0, refI = 0, done = false;
+const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+/* ---------- データ ---------- */
+function makeData() {
+  n = +$("#n").value;
+  const set = new Set();
+  while (set.size < n) set.add(3 + Math.floor(rand() * 97));
+  const s = [...set].sort((x, y) => x - y);
+  const p = $("#pat").value;
+  if (p === "rev") base = s.reverse();
+  else if (p === "near") {
+    base = s;
+    const t = Math.max(1, Math.round(n / 8));
+    for (let c = 0; c < t; c++) { const i = Math.floor(rand() * (n - 1)); [base[i], base[i + 1]] = [base[i + 1], base[i]]; }
+  } else {
+    base = s;
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [base[i], base[j]] = [base[j], base[i]]; }
+  }
+}
+function countMerge(a) {
+  let c = 0;
+  (function ms(x) {
+    if (x.length <= 1) return x;
+    const m = x.length >> 1, L = ms(x.slice(0, m)), R = ms(x.slice(m)), r = [];
+    let i = 0, j = 0;
+    while (i < L.length && j < R.length) { c++; r.push(L[i] <= R[j] ? L[i++] : R[j++]); }
+    return r.concat(L.slice(i), R.slice(j));
+  })(a.slice());
+  return c;
+}
+function countIns(a0) {
+  const a = a0.slice(); let c = 0;
+  for (let i = 1; i < a.length; i++) { let j = i; while (j > 0) { c++; if (a[j - 1] > a[j]) { [a[j - 1], a[j]] = [a[j], a[j - 1]]; j--; } else break; } }
+  return c;
+}
+
+/* ---------- ヒープソート（1手ごとに知らせる） ---------- */
+function* heapSort(a) {
+  const n = a.length;
+  yield { t: "stage", s: 1 };
+  for (let s = (n >> 1) - 1; s >= 0; s--) yield* sift(a, s, n, true);
+  yield { t: "stage", s: 2 };
+  for (let end = n - 1; end > 0; end--) {
+    yield { t: "pop", end };
+    yield* sift(a, 0, end, false);
+  }
+  yield { t: "end" };
+}
+function* sift(a, i, size, build) {
+  yield { t: "start", i, build };
+  for (;;) {
+    const l = 2 * i + 1, r = 2 * i + 2;
+    if (l >= size) return;
+    let big = l, c = 1;
+    if (r < size) { c = 2; if (a[r] > a[l]) big = r; }
+    const kids = r < size ? [l, r] : [l];
+    const top = a[big] > a[i] ? big : i;
+    yield { t: "look", i, kids, top, c };
+    if (top === i) { yield { t: "stay", i }; return; }
+    yield { t: "swap", i, big };
+    i = big;
+  }
+}
+const STEP = new Set(["look", "swap", "stay", "pop"]);
+
+/* ---------- 状態 ---------- */
+function fresh() { return { a: base.slice(), size: n, stage: 0, k: 0, x: 0 }; }
+function phase(t, html) { const ph = $("#ph"); ph.className = "pill"; ph.textContent = t; $("#say").innerHTML = html; }
+function apply(e) {
+  const a = S.a;
+  if (e.t === "stage") S.stage = e.s;
+  else if (e.t === "start") {
+    if (e.build) phase("🏗 山を作る", `a[${e.i}] = <b>${a[e.i]}</b> を親にした小さな山を整える`);
+  } else if (e.t === "look") {
+    S.k += e.c;
+    flash[e.i] = "cmp"; for (const c of e.kids) flash[c] = "cmp";
+    flash[e.top] += " win";
+    for (const c of e.kids) hot.add(c);
+    const kids = e.kids.map(c => `<b>${a[c]}</b>`).join(" と ");
+    phase("🔍 くらべる", `親 <b>${a[e.i]}</b> と、子ども ${kids} をくらべる → いちばん大きいのは <b>${a[e.top]}</b>`);
+  } else if (e.t === "stay") {
+    flash[e.i] = "win";
+    phase("👍 そのまま", `親 <b>${a[e.i]}</b> がいちばん大きいので、ここはOK`);
+  } else if (e.t === "swap") {
+    const p = a[e.i], c = a[e.big];
+    [a[e.i], a[e.big]] = [a[e.big], a[e.i]]; S.x++;
+    flash[e.i] = "sw"; flash[e.big] = "sw"; hot.add(e.big);
+    phase("🔁 入れかえる", `子ども <b>${c}</b> の方が大きいので、親 <b>${p}</b> と入れかえ。${p} はさらに下の子どもとくらべにいく`);
+  } else if (e.t === "pop") {
+    const top = a[0];
+    [a[0], a[e.end]] = [a[e.end], a[0]]; S.x++;
+    S.size = e.end;
+    flash[0] = "sw"; flash[e.end] = "pop";
+    phase("🎁 取り出す", `てっぺんの <b>${top}</b> がいちばん大きい → 右はし a[${e.end}] と入れかえて、位置が決定！ 下から来た <b>${a[0]}</b> をふるい落として山をなおす`);
+  } else if (e.t === "end") { S.size = 0; }
+}
+
+/* ---------- 画面 ---------- */
+let geo;
+function build() {
+  const D = Math.floor(Math.log2(n)) + 1, W = 1000, gapY = n > 15 ? 74 : 86;
+  const r = n <= 7 ? 32 : n <= 15 ? 27 : 19;
+  const fs = n <= 7 ? 24 : n <= 15 ? 21 : 15;
+  const H = 50 + (D - 1) * gapY + r + 26;
+  geo = Array.from({ length: n }, (_, i) => {
+    const d = Math.floor(Math.log2(i + 1)), p = i - (2 ** d - 1);
+    return { x: (p + .5) / 2 ** d * W, y: 50 + d * gapY };
+  });
+  let s = "";
+  for (let i = 1; i < n; i++) { const p = (i - 1) >> 1; s += `<line class="edge" data-i="${i}" x1="${geo[p].x}" y1="${geo[p].y}" x2="${geo[i].x}" y2="${geo[i].y}"/>`; }
+  s += `<text class="crown" id="crown" x="${geo[0].x}" y="${geo[0].y - r - 12}">👑</text>`;
+  for (let i = 0; i < n; i++)
+    s += `<g class="node" data-i="${i}"><g class="lift"><circle cx="${geo[i].x}" cy="${geo[i].y}" r="${r}"/>` +
+         `<text x="${geo[i].x}" y="${geo[i].y}" font-size="${fs}"></text></g>` +
+         (n <= 15 ? `<text class="ix" x="${geo[i].x}" y="${geo[i].y + r + 14}">a[${i}]</text>` : "") + `</g>`;
+  const t = $("#tree");
+  t.setAttribute("viewBox", `0 -10 ${W} ${H + 10}`);
+  t.innerHTML = s;
+  $("#arr").className = "arr" + (n > 15 ? " tiny" : "");
+  $("#arr").innerHTML = base.map((_, i) => `<div class="cell"><span></span><em>a[${i}]</em></div>`).join("");
+}
+function paint() {
+  const nodes = $("#tree").querySelectorAll(".node"), edges = $("#tree").querySelectorAll(".edge"), cells = $("#arr").children;
+  for (let i = 0; i < n; i++) {
+    const v = S.a[i], fx = i >= S.size;
+    const f = flash[i] ? " " + flash[i] : "";
+    nodes[i].setAttribute("class", "node" + (fx ? " fixed" : "") + f);
+    nodes[i].querySelector(".lift text").textContent = v;
+    cells[i].className = "cell" + (fx ? " fixed" : "") + f;
+    cells[i].firstChild.textContent = v;
+    cells[i].title = `a[${i}] = ${v}`;
+  }
+  edges.forEach(e => {
+    const i = +e.dataset.i;
+    e.setAttribute("class", "edge" + (i >= S.size ? " cut" : "") + (hot.has(i) && flash[i] ? " hot" : ""));
+  });
+  $("#crown").style.display = S.stage === 2 && S.size > 0 && !done ? "" : "none";
+  $("#st1").className = S.stage === 1 ? "on" : "";
+  $("#st2").className = S.stage === 2 ? "on" : "";
+  $("#k").textContent = S.k; $("#x").textContent = S.x;
+  $("#arr").classList.toggle("done", done);
+}
+
+/* ---------- 進め方 ---------- */
+function nextEv() { const r = gen.next(); return r.done ? null : r.value; }
+function tick() {
+  if (done) return false;
+  steps++; flash = {}; hot = new Set();
+  let e = pending || nextEv(); pending = null;
+  while (e && !STEP.has(e.t)) { apply(e); e = nextEv(); }
+  if (e) {
+    apply(e);
+    for (;;) { const f = nextEv(); if (!f) break; if (STEP.has(f.t) || f.t === "start" || f.t === "stage") { pending = f; break; } apply(f); }
+  }
+  if (!pending) { let f; while ((f = nextEv())) apply(f); finish(); if (!quiet) paint(); return false; }
+  if (!quiet) paint();
+  return true;
+}
+function finish() {
+  done = true; stop(); flash = {}; hot = new Set(); S.size = 0; S.stage = 0;
+  $("#ph").className = "pill ok"; $("#ph").textContent = "✨ そろった！";
+  $("#say").innerHTML = `比較 <b>${S.k} 回</b>・交換 <b>${S.x} 回</b>でぜんぶそろったよ`;
+  const win = S.k < refM ? "heap" : S.k > refM ? "merge" : "tie";
+  let hit = "";
+  if (guess) hit = (guess === win || win === "tie") ? "予想あたり！ 🎉　" : "予想はずれ…！　";
+  $("#res").innerHTML = `<span>${hit}${win === "heap" ? "ヒープソートの勝ち！" : win === "merge" ? "マージソートの勝ち！" : "引き分け！"}</span>` +
+    `<span>ヒープ <span class="k">${S.k}</span> 回</span><span>マージ <span class="k">${refM}</span> 回</span>` +
+    `<span class="note">2n log₂n ≒ ${Math.round(2 * n * Math.log2(n))}　／　n(n−1)/2 = ${n * (n - 1) / 2}</span>`;
+  $("#go").textContent = "もう一度";
+}
+function gName(g) { return g === "heap" ? "ヒープソート" : "マージソート"; }
+function showGuess() {
+  $("#res").innerHTML = `<span>この数列、少ない比較でそろうのはどっち？</span><span class="guess">` +
+    [["heap", "ヒープソート"], ["merge", "マージソート"]].map(([g, v]) => `<button type="button" data-g="${g}" aria-pressed="${guess === g}">${v}</button>`).join("") +
+    `</span>`;
+}
+function reset() {
+  stop();
+  S = fresh(); gen = heapSort(S.a); pending = null; steps = 0; flash = {}; hot = new Set(); done = false;
+  refM = countMerge(base); refI = countIns(base);
+  $("#refM").textContent = refM; $("#refI").textContent = refI;
+  build();
+  $("#ph").className = "pill wait"; $("#ph").textContent = "じゅんび";
+  $("#say").innerHTML = "木と、その下の配列は同じもの。a[i] の子どもは a[2i+1] と a[2i+2]。";
+  $("#go").textContent = "スタート";
+  paint(); showGuess();
+}
+function back() {
+  stop();
+  if (steps === 0) return;
+  const t = steps - 1;
+  reset();
+  quiet = true; for (let i = 0; i < t; i++) tick(); quiet = false;
+  paint();
+  if (t > 0) $("#res").innerHTML = (guess ? `<span>予想：${gName(guess)}</span>` : "") + "<span>1手ずつ見てみよう</span>";
+  $("#go").textContent = t ? "再開" : "スタート";
+}
+const delay = () => Math.round(1600 * Math.pow(0.955, +$("#sp").value)) + 15;
+function loop() { if (tick()) timer = setTimeout(loop, delay()); }
+function stop() { clearTimeout(timer); timer = null; }
+function toggle() {
+  if (done) reset();
+  if (steps === 0 && !timer) $("#res").innerHTML = guess ? `<span>予想：${gName(guess)}　よーい、どん！</span>` : "<span>よーい、どん！</span>";
+  if (timer) { stop(); $("#go").textContent = "再開"; }
+  else { $("#go").textContent = "一時停止"; loop(); }
+}
+
+$("#go").addEventListener("click", toggle);
+$("#step").addEventListener("click", () => {
+  stop();
+  if (!done) { if (steps === 0) $("#res").innerHTML = "<span>1手ずつ進めてみよう</span>"; $("#go").textContent = "再開"; tick(); }
+});
+$("#back").addEventListener("click", back);
+$("#rs").addEventListener("click", reset);
+for (const id of ["#n", "#pat"]) $(id).addEventListener("change", () => { makeData(); reset(); });
+$("#shuffle").addEventListener("click", () => { makeData(); reset(); });
+$("#res").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; guess = b.dataset.g; showGuess(); });
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,select")) return;
+  if (e.target.matches("button") && e.code === "Space") return;
+  if (e.code === "Space") { e.preventDefault(); toggle(); }
+  else if (e.key === "ArrowRight") $("#step").click();
+  else if (e.key === "ArrowLeft") back();
+  else if (e.key === "r" || e.key === "R") reset();
+});
+
+makeData(); reset();
+}
+</script>
+</body>
+</html>
