@@ -98,6 +98,7 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
     <label for="sp">速さ
       <input id="sp" type="range" min="0" max="100" value="50">
     </label>
+    <button id="back" type="button">1手戻る</button>
     <button id="step" type="button">1手進む</button>
     <button id="go" class="btn-main" type="button">スタート</button>
     <button id="rs" type="button">リセット</button>
@@ -134,7 +135,7 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
       <span style="--k:var(--ins)">くらべている2つ（交換するとぴょんと上がる）</span>
       <span style="--k:var(--mintSoft)">位置が決まった</span>
       <span style="--k:var(--insSoft)">左側のそろった列（挿入ソート）</span>
-      <span class="keys">Space: スタート・一時停止　→: 1手　R: リセット</span>
+      <span class="keys">Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
     </div>
   </section>
 </main>
@@ -203,7 +204,7 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
 {
 const $ = s => document.querySelector(s);
 const NAMES = { bub: "バブルソート", sel: "選択ソート", ins: "挿入ソート" };
-let base = [], n = 16, seed = 11, timer = null, lanes = [], goal = [], guess = null;
+let base = [], n = 16, seed = 11, timer = null, lanes = [], goal = [], guess = null, steps = 0, quiet = false;
 const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 
 /* ---------- 3つのアルゴリズム（1つ動くごとに「いま何をしたか」を知らせる） ---------- */
@@ -270,7 +271,7 @@ function makeData() {
 /* ---------- レーン ---------- */
 function reset() {
   stop();
-  goal = [];
+  goal = []; steps = 0;
   const max = Math.max(...base);
   lanes = [...document.querySelectorAll("main .lane")].map(el => {
     const key = ["bub", "sel", "ins"].find(c => el.classList.contains(c));
@@ -347,7 +348,8 @@ function paint(L) {
 
 /* ---------- 進め方 ---------- */
 function tick() {
-  for (const L of lanes) { stepLane(L); paint(L); }
+  steps++;
+  for (const L of lanes) { stepLane(L); if (!quiet) paint(L); }
   if (lanes.every(L => L.done)) { finish(); return false; }
   return true;
 }
@@ -368,6 +370,17 @@ function showGuess() {
     Object.entries(NAMES).map(([k, v]) => `<button type="button" data-g="${k}" aria-pressed="${guess === k}">${v}</button>`).join("") +
     `</span><span class="note">予想してからスタート！</span>`;
 }
+function back() {
+  stop();
+  if (steps === 0) return;
+  const t = steps - 1;
+  reset();
+  quiet = true; for (let i = 0; i < t; i++) tick(); quiet = false;
+  lanes.forEach(L => paint(L));
+  if (t > 0 && goal.length === 0)
+    $("#res").innerHTML = (guess ? `<span>予想：${NAMES[guess]}</span>` : "") + "<span>1手ずつ見てみよう</span>";
+  $("#go").textContent = t ? "再開" : "スタート";
+}
 const delay = () => Math.round(1400 * Math.pow(0.95, +$("#sp").value)) + 12;
 function loop() { if (tick()) timer = setTimeout(loop, delay()); }
 function stop() { clearTimeout(timer); timer = null; }
@@ -385,6 +398,7 @@ $("#step").addEventListener("click", () => {
   if (!lanes.every(L => L.done)) { if (!started()) $("#res").innerHTML = "<span>1手ずつ進めてみよう</span>"; tick(); }
 });
 $("#rs").addEventListener("click", reset);
+$("#back").addEventListener("click", back);
 $("#n").addEventListener("change", () => { makeData(); reset(); });
 $("#pat").addEventListener("change", () => { makeData(); reset(); });
 $("#shuffle").addEventListener("click", () => { makeData(); reset(); });
@@ -396,6 +410,7 @@ document.addEventListener("keydown", e => {
   if (e.target.matches("input,select,button")) { if (e.code === "Space" && e.target.matches("button")) return; if (e.target.matches("input,select")) return; }
   if (e.code === "Space") { e.preventDefault(); toggle(); }
   else if (e.key === "ArrowRight") $("#step").click();
+  else if (e.key === "ArrowLeft") back();
   else if (e.key === "r" || e.key === "R") reset();
 });
 

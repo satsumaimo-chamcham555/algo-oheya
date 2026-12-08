@@ -93,6 +93,7 @@ input[type=range]{width:9em;accent-color:var(--lin);height:44px}
     <label for="sp">速さ
       <input id="sp" type="range" min="0" max="100" value="45">
     </label>
+    <button id="back" type="button">1手戻る</button>
     <button id="step" type="button">1手進む</button>
     <button id="go" type="button">スタート</button>
     <button id="rs" type="button">リセット</button>
@@ -119,7 +120,7 @@ input[type=range]{width:9em;accent-color:var(--lin);height:44px}
       <span style="--k:var(--binSoft)">探索範囲（i〜j）</span>
       <span style="--k:var(--bin)">中央値 a[m]</span>
       <span style="--k:var(--ok)">見つかった</span>
-      <span class="keys">マスをクリックするとその値を探索値にできます ／ Space: スタート・一時停止　→: 1手　R: リセット</span>
+      <span class="keys">マスをクリックするとその値を探索値にできます ／ Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
     </div>
   </section>
 </main>
@@ -128,7 +129,7 @@ input[type=range]{width:9em;accent-color:var(--lin);height:44px}
 <script>
 {
 const $=id=>document.getElementById(id);
-let a=[],n=15,s=0,L,B,timer=null,seed=7;
+let a=[],n=15,s=0,L,B,timer=null,seed=7,steps=0,quiet=false;
 const rand=()=>(seed=seed*16807%2147483647)/2147483647;
 
 function makeData(){
@@ -158,7 +159,7 @@ function build(){
   }
 }
 function reset(){
-  stop();
+  stop();steps=0;
   L={i:0,k:0,done:false,found:-1};
   B={i:0,j:n-1,m:-1,k:0,done:false,found:-1};
   build();paint();
@@ -212,8 +213,9 @@ function stepB(){
   $('kB').textContent=B.k;
 }
 function tick(){
+  steps++;
   stepL();stepB();
-  paint();
+  if(!quiet)paint();
   if(B.done&&!L.done&&!B.shown){B.shown=true;$('res').innerHTML=`<span>二分探索が <span class="k">${B.k}</span> 回の比較で先にゴール！</span><span class="note">線形探索はまだ探しています…</span>`;}
   if(L.done&&B.done){finish();return false;}
   return true;
@@ -224,6 +226,12 @@ function finish(){
   const who=L.k<B.k?'線形探索の勝ち！':L.k>B.k?'二分探索の勝ち！':'引き分け！';
   $('res').innerHTML=`<span>${who}</span><span>線形 <span class="k">${L.k}</span> 回</span><span>二分 <span class="k">${B.k}</span> 回</span><span class="note">n = ${n} のとき、最大で 線形 ${n} 回 ／ 二分 約 ${lg} 回（log₂n）</span>`;
   $('go').textContent='もう一度';
+}
+function back(){
+  stop();if(steps===0)return;
+  const t=steps-1;reset();
+  quiet=true;for(let x=0;x<t;x++)tick();quiet=false;
+  paint();$('go').textContent=t?'再開':'スタート';
 }
 function delay(){const v=+$('sp').value;return Math.round(1600*Math.pow(0.955,v))+15;}
 function loop(){if(tick())timer=setTimeout(loop,delay());}
@@ -237,6 +245,7 @@ function toggle(){
 $('go').addEventListener('click',toggle);
 $('step').addEventListener('click',()=>{stop();$('go').textContent='再開';if(!(L.done&&B.done))tick();});
 $('rs').addEventListener('click',reset);
+$('back').addEventListener('click',back);
 $('n').addEventListener('change',()=>{makeData();pickRandom();reset();});
 $('rnd').addEventListener('click',()=>{pickRandom();reset();});
 $('none').addEventListener('click',()=>{pickMissing();reset();});
@@ -246,6 +255,7 @@ document.addEventListener('keydown',e=>{
   if(e.target.matches('input,select'))return;
   if(e.code==='Space'){e.preventDefault();toggle();}
   else if(e.key==='ArrowRight'){$('step').click();}
+  else if(e.key==='ArrowLeft'){back();}
   else if(e.key==='r'||e.key==='R'){reset();}
 });
 let lastC=0;const ro=new ResizeObserver(()=>{const c=cols();if(c!==lastC){lastC=c;for(const id of['aL','aB'])$(id).style.gridTemplateColumns=`repeat(${c},minmax(0,1fr))`;}});

@@ -95,6 +95,7 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
     <label for="sp">速さ
       <input id="sp" type="range" min="0" max="100" value="40">
     </label>
+    <button id="back" type="button">1手戻る</button>
     <button id="step" type="button">1手進む</button>
     <button id="go" class="btn-main" type="button">スタート</button>
     <button id="rs" type="button">リセット</button>
@@ -113,7 +114,7 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
       <span style="--k:var(--pink)">小さい方</span>
       <span style="--k:var(--berry)">上の段へ移した</span>
       <span style="--k:var(--mintSoft)">そろった列</span>
-      <span class="keys">Space: スタート・一時停止　→: 1手　R: リセット</span>
+      <span class="keys">Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
     </div>
   </section>
 
@@ -197,7 +198,7 @@ def merge(left, right):
 {
 const $ = s => document.querySelector(s);
 let base = [], n = 16, D = 4, seed = 23, timer = null;
-let rows, gen, pending, k, insK, done, flash, guess = null, segStarts;
+let rows, gen, pending, k, insK, done, flash, guess = null, segStarts, steps = 0, quiet = false;
 const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 
 /* ---------- データ ---------- */
@@ -316,6 +317,7 @@ function phase(kind, html) {
 function nextEv() { const r = gen.next(); return r.done ? null : r.value; }
 function tick() {
   if (done) return false;
+  steps++;
   flash = [];
   let e = pending || nextEv(); pending = null;
   while (e && !STEP.has(e.t)) { apply(e); e = nextEv(); }
@@ -328,7 +330,7 @@ function tick() {
     let f; while ((f = nextEv())) apply(f);
     if (!pending) { finish(); paint(); return false; }
   }
-  paint();
+  if (!quiet) paint();
   return true;
 }
 function finish() {
@@ -355,7 +357,7 @@ function reset() {
   stop();
   buildTree();
   rows = Array.from({ length: D + 1 }, (_, d) => Array.from({ length: n }, (_, i) => d === 0 ? { v: base[i], st: "" } : { v: null, st: "none" }));
-  gen = mergeSort(0, n, 0); pending = null; k = 0; done = false; flash = [];
+  gen = mergeSort(0, n, 0); pending = null; k = 0; done = false; flash = []; steps = 0;
   insK = insertionCount(base);
   $("#ins").textContent = insK;
   $("#depth").textContent = D;
@@ -364,6 +366,16 @@ function reset() {
   $("#go").textContent = "スタート";
   paint();
   showGuess();
+}
+function back() {
+  stop();
+  if (steps === 0) return;
+  const t = steps - 1;
+  reset();
+  quiet = true; for (let i = 0; i < t; i++) tick(); quiet = false;
+  paint();
+  if (t > 0) $("#res").innerHTML = (guess ? `<span>予想：${guess === "merge" ? "マージソート" : "挿入ソート"}</span>` : "") + "<span>1手ずつ見てみよう</span>";
+  $("#go").textContent = t ? "再開" : "スタート";
 }
 const delay = () => Math.round(1500 * Math.pow(0.955, +$("#sp").value)) + 15;
 function loop() { if (tick()) timer = setTimeout(loop, delay()); }
@@ -381,6 +393,7 @@ $("#step").addEventListener("click", () => {
   if (!done) { if (k === 0) $("#res").innerHTML = "<span>1手ずつ進めてみよう</span>"; $("#go").textContent = "再開"; tick(); }
 });
 $("#rs").addEventListener("click", reset);
+$("#back").addEventListener("click", back);
 for (const id of ["#n", "#pat"]) $(id).addEventListener("change", () => { makeData(); reset(); });
 $("#shuffle").addEventListener("click", () => { makeData(); reset(); });
 $("#res").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; guess = b.dataset.g; showGuess(); });
@@ -389,6 +402,7 @@ document.addEventListener("keydown", e => {
   if (e.target.matches("button") && e.code === "Space") return;
   if (e.code === "Space") { e.preventDefault(); toggle(); }
   else if (e.key === "ArrowRight") $("#step").click();
+  else if (e.key === "ArrowLeft") back();
   else if (e.key === "r" || e.key === "R") reset();
 });
 
