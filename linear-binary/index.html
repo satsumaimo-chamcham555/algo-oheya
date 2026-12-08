@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>探索アルゴリズム対決</title>
+<title>線形探索 vs 二分探索 ― アルゴリズムのおへや</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -69,6 +69,30 @@ input[type=range]{width:9em;accent-color:var(--lin);height:44px}
 .keys{font-size:13px;color:var(--mute)}
 @media(max-width:600px){.head{grid-template-columns:minmax(0,1fr) auto}.say{grid-column:1/-1;grid-row:2}.ctrl label{flex:1 1 40%}input[type=range]{width:100%}}
 @media(prefers-reduced-motion:reduce){.c{transition:none}}
+/* 予想ボタン */
+.res .guess{display:flex;flex-wrap:wrap;gap:8px}
+.res .guess button{background:transparent;color:#fff;border-color:rgba(255,255,255,.6);min-height:38px;font-size:15px}
+.res .guess button[aria-pressed=true]{background:#fff;color:var(--bin);border-color:#fff}
+/* しくみ */
+h2{font-size:clamp(20px,2.2vw,28px);line-height:1.2;margin:0 0 12px;font-weight:900}
+.card{background:var(--panel);border-radius:28px;padding:20px 22px 22px;border:2px solid var(--line);box-shadow:0 6px 0 var(--line)}
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.how .wide{grid-column:1/-1}
+.how .card.l{border-top:8px solid var(--lin)}.how .card.b{border-top:8px solid var(--bin)}
+.how h3{margin:0 0 8px;font-size:20px;font-weight:900}
+.how p{margin:0 0 10px;font-size:15px}
+.how a{color:var(--bin);font-weight:700}
+pre{margin:0;background:var(--off);border-radius:16px;padding:14px 12px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+table.cmp{border-collapse:collapse;font-size:15px;margin:6px 0 10px}
+.cmp th,.cmp td{padding:6px 14px;border-bottom:2px solid var(--line);text-align:right}
+.cmp th{font-size:12px;color:var(--mute)}
+.cmp td:first-child,.cmp th:first-child{text-align:left}
+.cmp td{font:700 16px "Fredoka",sans-serif}
+.cmp td.l{color:var(--lin)}.cmp td.b{color:var(--bin)}
+.try{margin:0;padding-left:1.3em}
+.try li{margin:4px 0}
+.foot{text-align:center;color:var(--mute);font-size:13px;padding:8px 16px 32px}
+@media(max-width:760px){.how{grid-template-columns:1fr}}
 .home-link{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--bin);text-decoration:none;margin-bottom:8px}
 .home-link:hover{text-decoration:underline}
 .home-link:focus-visible{outline:3px solid var(--lin);outline-offset:2px;border-radius:6px}
@@ -124,13 +148,80 @@ input[type=range]{width:9em;accent-color:var(--lin);height:44px}
     </div>
   </section>
 </main>
-<div class="res" id="res" aria-live="polite">どっちが先に見つけると思う？ 予想してからスタート！</div>
+<div class="res" id="res" aria-live="polite"></div>
+
+<section class="band" aria-labelledby="howTitle">
+  <h2 id="howTitle">しくみをのぞいてみよう</h2>
+  <div class="how">
+    <article class="card l">
+      <h3>線形探索</h3>
+      <p>配列の<b>はしから順に、1つずつ</b>「これ？」とくらべていく。見つかったらおしまい、最後まで見つからなければ「ない」。</p>
+      <p>いちばん運がいいと1回、いちばん悪いと <b>n 回</b>。並び方は関係ないので、<b>バラバラな配列でも使える</b>のがいいところ。</p>
+    </article>
+    <article class="card l">
+      <h3>Pythonで書くと（線形探索）</h3>
+<pre>def linear_search(a, s):
+    for i in range(len(a)):
+        if a[i] == s:        # 1つずつくらべる
+            return i         # 見つかった場所
+    return -1                # 最後まで見つからなかった</pre>
+    </article>
+    <article class="card b">
+      <h3>二分探索</h3>
+      <p>探す範囲（i〜j）の<b>真ん中 a[m]</b> とくらべる。探している値より大きければ左半分、小さければ右半分だけ残す。</p>
+      <p>1回くらべるごとに範囲が<b>半分</b>になるので、とても速い。範囲がなくなった（i &gt; j）ら「ない」。</p>
+      <p>ただし、配列が<b>小さい順に並んでいないと使えない</b>。並べるには、<a href="../basic-sort/">2F の整列</a>のどれかを使うよ。</p>
+    </article>
+    <article class="card b">
+      <h3>Pythonで書くと（二分探索）</h3>
+<pre>def binary_search(a, s):   # a は小さい順に並んでいること
+    i, j = 0, len(a) - 1
+    while i &lt;= j:
+        m = (i + j) // 2   # 真ん中
+        if a[m] == s:
+            return m       # 見つかった場所
+        elif a[m] &gt; s:
+            j = m - 1      # 左半分へ
+        else:
+            i = m + 1      # 右半分へ
+    return -1              # i &gt; j になったら、ない</pre>
+    </article>
+    <article class="card wide">
+      <h3>どのくらい差がつく？（いちばん多いときの比較回数）</h3>
+      <table class="cmp">
+        <thead><tr><th>データ数 n</th><th>線形探索</th><th>二分探索</th></tr></thead>
+        <tbody>
+          <tr><td>15</td><td class="l">15 回</td><td class="b">4 回</td></tr>
+          <tr><td>1,000</td><td class="l">1,000 回</td><td class="b">10 回</td></tr>
+          <tr><td>100万</td><td class="l">100万 回</td><td class="b">20 回</td></tr>
+          <tr><td>10億</td><td class="l">10億 回</td><td class="b">30 回</td></tr>
+        </tbody>
+      </table>
+      <p>二分探索は、n が2倍になっても1回ふえるだけ（log₂n）。n が大きいほど差が開くよ。くわしくは<a href="../big-o/">計算量くらべ</a>のおへやで。</p>
+      <p>「並べておく手間」をなくしたいときは、<a href="../bst/">二分探索木</a>や<a href="../hash/">ハッシュ法</a>という方法もあるよ（同じ 1F のおへや）。</p>
+    </article>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin:0 0 6px;font-size:20px;font-weight:900">ためしてみよう</h3>
+    <ol class="try">
+      <li>データ数を 7 → 15 → 31 にすると、二分探索のいちばん多い比較回数はどうなる？（何回ふえる？）</li>
+      <li>配列の<b>いちばん左</b>の値を探すと、どっちが速い？ マスをクリックすると、その値を探せるよ。</li>
+      <li>「存在しない値」を探すと、2つはそれぞれどこで「ない」とわかる？</li>
+      <li>データ数 1000 で何回か探してみよう。二分探索の比較回数が 10 回をこえることはある？</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="foot">アルゴリズムのおへや ・ 1F 探索</footer>
 
 <script src="../common/stable.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
-let a=[],n=15,s=0,L,B,timer=null,seed=7,steps=0,quiet=false;
+let a=[],n=15,s=0,L,B,timer=null,seed=7,steps=0,quiet=false,guess=null;
+const NM={L:'線形探索',B:'二分探索'};
+function showGuess(){$('res').innerHTML=`<span>探索値 <span class="k">${s}</span> を n = ${n} 個の中から探す。先に見つけるのはどっち？</span><span class="guess">`+Object.entries(NM).map(([g,v])=>`<button type="button" data-g="${g}" aria-pressed="${guess===g}">${v}</button>`).join('')+`</span>`;}
 const rand=()=>(seed=seed*16807%2147483647)/2147483647;
 
 function makeData(){
@@ -167,7 +258,7 @@ function reset(){
   $('kL').textContent=0;$('kB').textContent=0;
   $('sayL').innerHTML='端から順に一つずつ調べる';
   $('sayB').innerHTML=`i = 0, j = ${n-1}　真ん中と比べて、探す範囲を半分にする`;
-  $('res').innerHTML=`探索値 <span class="k">${s}</span> を n = ${n} 個の中から探す。どっちが先に終わると思う？`;
+  showGuess();
   $('go').textContent='スタート';
 
   stableText(m => { quiet = true; let g = 0; do { m(); } while (tick() && g++ < 30000); m(); quiet = false; }, () => reset());
@@ -227,7 +318,8 @@ function finish(){
   stop();
   const lg=Math.ceil(Math.log2(n+1));
   const who=L.k<B.k?'線形探索の勝ち！':L.k>B.k?'二分探索の勝ち！':'引き分け！';
-  $('res').innerHTML=`<span>${who}</span><span>線形 <span class="k">${L.k}</span> 回</span><span>二分 <span class="k">${B.k}</span> 回</span><span class="note">n = ${n} のとき、最大で 線形 ${n} 回 ／ 二分 約 ${lg} 回（log₂n）</span>`;
+  let hit='';if(guess){const w=L.k<B.k?'L':L.k>B.k?'B':'tie';hit=(w===guess||w==='tie')?'予想あたり！ 🎉　':'予想はずれ…！　';}
+  $('res').innerHTML=`<span>${hit}${who}</span><span>線形 <span class="k">${L.k}</span> 回</span><span>二分 <span class="k">${B.k}</span> 回</span><span class="note">n = ${n} のとき、最大で 線形 ${n} 回 ／ 二分 約 ${lg} 回（log₂n）</span>`;
   $('go').textContent='もう一度';
 }
 function back(){
@@ -241,6 +333,7 @@ function loop(){if(tick())timer=setTimeout(loop,delay());}
 function stop(){clearTimeout(timer);timer=null;}
 function toggle(){
   if(L.done&&B.done){reset();}
+  if(steps===0&&!timer)$('res').innerHTML=guess?`<span>予想：${NM[guess]}　よーい、どん！</span>`:'<span>よーい、どん！</span>';
   if(timer){stop();$('go').textContent='再開';}
   else{$('go').textContent='一時停止';loop();}
 }
@@ -248,6 +341,7 @@ function toggle(){
 $('go').addEventListener('click',toggle);
 $('step').addEventListener('click',()=>{stop();$('go').textContent='再開';if(!(L.done&&B.done))tick();});
 $('rs').addEventListener('click',reset);
+$('res').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;guess=b.dataset.g;showGuess();});
 $('back').addEventListener('click',back);
 $('n').addEventListener('change',()=>{makeData();pickRandom();reset();});
 $('rnd').addEventListener('click',()=>{pickRandom();reset();});
@@ -256,6 +350,7 @@ $('s').addEventListener('change',()=>{const v=parseInt($('s').value,10);if(!isNa
 for(const id of['aL','aB'])$(id).addEventListener('click',e=>{const c=e.target.closest('.c');if(!c)return;s=a[+c.dataset.i];$('s').value=s;reset();});
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input,select'))return;
+  if(e.target.matches('button')&&e.code==='Space')return;
   if(e.code==='Space'){e.preventDefault();toggle();}
   else if(e.key==='ArrowRight'){$('step').click();}
   else if(e.key==='ArrowLeft'){back();}
