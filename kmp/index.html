@@ -51,7 +51,28 @@
 .table .v{font:700 18px var(--num);color:var(--kmp)}
 .table .col.use .ch{border-color:var(--kmp);border-width:3px;background:var(--kmpSoft)}
 .table .col.use .v{color:#fff;background:var(--kmp);border-radius:8px;padding:0 8px}
-.tblnote{font-size:13px;color:var(--mute);margin-top:6px}
+.tblnote{font-size:13px;color:var(--mute);margin-top:6px;line-height:1.6}
+.tblnote b{color:var(--ink)}
+.table .col{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:12px;padding:3px}
+.table .col:focus-visible{outline:3px solid var(--kmp)}
+.table .col .pre{font-size:10px;color:var(--mute);white-space:nowrap;max-width:5em;overflow:hidden;text-overflow:ellipsis}
+.table .col.sel{background:var(--kmpSoft)}
+.why{background:var(--off);border:2px solid var(--line);border-radius:16px;padding:12px 14px;font-size:14px;min-width:0}
+.why h4{margin:0 0 6px;font-size:15px;font-weight:900}
+.why q{quotes:"「" "」";font-weight:700}
+.why .tiles{display:flex;gap:3px;margin:4px 0 8px;flex-wrap:wrap}
+.why .tiles span{width:30px;height:34px;border-radius:8px;background:var(--panel);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font:700 16px var(--num);position:relative}
+.why .tiles span.pf{box-shadow:inset 0 -5px 0 var(--pink)}
+.why .tiles span.sf{box-shadow:inset 0 5px 0 var(--kmp)}
+.why .tiles span.pf.sf{box-shadow:inset 0 -5px 0 var(--pink),inset 0 5px 0 var(--kmp)}
+.why .keys2{display:flex;gap:12px;font-size:12px;color:var(--mute);margin-bottom:6px}
+.why .keys2 i{display:inline-block;width:14px;height:5px;border-radius:3px;vertical-align:3px;margin-right:4px}
+.why ul{margin:0;padding:0;list-style:none;display:grid;gap:2px}
+.why li{font-size:13px}
+.why li.yes{font-weight:700;color:var(--ink)}
+.why li q{quotes:"「" "」"}
+.why .ans{margin-top:6px;font-weight:700;color:var(--kmp)}
+.why .use{margin-top:6px;font-size:13px;color:var(--ink);background:var(--kmpSoft);border-radius:10px;padding:6px 10px}
 .under{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,auto);gap:12px;align-items:start}
 
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin:0 max(3vw,16px) 14px}
@@ -151,8 +172,13 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
       <div>
         <div class="rowlbl" style="margin-top:0">ずらし表（KMP法だけが使う、ことばのメモ）</div>
         <div class="table" id="tbl"></div>
-        <div class="tblnote">数字 ＝ そこまでのことばの「はじめ」と「おわり」が同じになる、いちばん長い文字数</div>
+        <div class="tblnote">
+          数字は「その文字」ではなく、<b>先頭からその文字までのことば全体</b>についての数。<br>
+          そのことばの<b>「はじめ」と「おわり」が同じになる、いちばん長い文字数</b>だよ（まるごと全部は数えない）。<br>
+          <b>マスを押すと、その数字になる理由が右に出るよ。</b>
+        </div>
       </div>
+      <div class="why" id="why" aria-live="polite"></div>
     </div>
   </section>
 </main>
@@ -302,13 +328,37 @@ function stepLane(L) {
   }
 }
 
+/* ---------- ずらし表の理由 ---------- */
+let sel = -1;
+function showWhy(k, using) {
+  if (k < 0) { $("#why").innerHTML = ""; return; }
+  const pre = P.slice(0, k + 1), f = F[k], len = pre.length;
+  const tiles = pre.map((c, i) => `<span class="${i < f ? "pf" : ""}${i >= len - f && f ? " sf" : ""}">${c}</span>`).join("");
+  let lines = "";
+  if (len === 1) lines = `<li>1文字だけなので、「はじめ」と「おわり」はくらべられない</li>`;
+  else for (let L = 1; L < len; L++) {
+    const a = pre.slice(0, L).join(""), b = pre.slice(len - L).join(""), same = a === b;
+    lines += `<li class="${same ? "yes" : ""}">${L}文字：はじめ <q>${a}</q> と おわり <q>${b}</q> → ${same ? "同じ！" : "ちがう"}</li>`;
+  }
+  const use = using >= 0
+    ? `<div class="use">いま、<q>${pre.join("")}</q> まで一致してちがったので、この表の <b>${f}</b> を使った → ${len} − ${f} ＝ <b>${len - f} 文字</b>ずらす</div>`
+    : `<div class="use">もし <q>${pre.join("")}</q> まで一致して次でちがったら → ${len} − ${f} ＝ <b>${len - f} 文字</b>ずらして、はじめの ${f ? `<q>${pre.slice(0, f).join("")}</q> はくらべずに使える` : "先頭からくらべる"}</div>`;
+  $("#why").innerHTML = `<h4>${k + 1}文字目のマス：<q>${pre.join("")}</q> について</h4>` +
+    `<div class="tiles">${tiles}</div>` +
+    (f ? `<div class="keys2"><span><i style="background:var(--pink)"></i>はじめの${f}文字</span><span><i style="background:var(--kmp)"></i>おわりの${f}文字</span></div>` : "") +
+    `<ul>${lines}</ul><div class="ans">→ 同じになるいちばん長いのは ${f} 文字なので、数字は ${f}</div>${use}`;
+}
+
 /* ---------- 画面 ---------- */
 function build() {
   for (const L of lanes) {
     for (const r of L.el.querySelectorAll(".row")) r.style.gridTemplateColumns = `repeat(${n},minmax(0,1fr))`;
     L.el.querySelector(".text").innerHTML = T.map((c, i) => `<div class="t">${c}<em>${i}</em></div>`).join("");
   }
-  $("#tbl").innerHTML = P.map((c, k) => `<div class="col"><div class="ch">${c}</div><div class="v">${F[k]}</div></div>`).join("");
+  $("#tbl").innerHTML = P.map((c, k) => `<button type="button" class="col" data-k="${k}" title="「${P.slice(0, k + 1).join("")}」について"><span class="pre">${P.slice(0, k + 1).join("")}</span><div class="ch">${c}</div><div class="v">${F[k]}</div></button>`).join("");
+  if (sel >= P.length) sel = -1;
+  if (sel < 0) { sel = F.indexOf(Math.max(...F)); }
+  showWhy(sel, -1);
 }
 function paint(L) {
   const tx = L.el.querySelector(".text").children;
@@ -331,7 +381,10 @@ function paint(L) {
   L.el.querySelector(".k").textContent = L.k;
   L.el.querySelector(".b").textContent = L.back;
   L.el.querySelector(".say").innerHTML = L.say;
-  if (L.key === "kmp") [...$("#tbl").children].forEach((c, k) => c.className = "col" + (k === L.use ? " use" : ""));
+  if (L.key === "kmp") {
+    if (L.use >= 0 && !quiet) { sel = L.use; showWhy(sel, L.use); }
+    [...$("#tbl").children].forEach((c, k) => c.className = "col" + (k === L.use ? " use" : "") + (k === sel ? " sel" : ""));
+  }
 }
 
 /* ---------- 進め方 ---------- */
@@ -410,6 +463,7 @@ function load() {
   if (v === "custom") { t = $("#it").value.trim() || "あいう"; p = $("#ip").value.trim() || "い"; }
   else [t, p] = v.split("|");
   T = [...t].slice(0, 24); P = [...p].slice(0, 10);
+  sel = -1;
   if (P.length > T.length) P = P.slice(0, T.length);
   n = T.length; m = P.length; F = table(P);
   guess = null; reset();
@@ -421,6 +475,11 @@ $("#step").addEventListener("click", () => {
   if (!finished) { if (steps === 0) $("#res").innerHTML = "<span>1手ずつ進めてみよう</span>"; $("#go").textContent = "再開"; tick(); }
 });
 $("#back").addEventListener("click", back);
+$("#tbl").addEventListener("click", e => {
+  const c = e.target.closest(".col"); if (!c) return;
+  sel = +c.dataset.k; showWhy(sel, -1);
+  [...$("#tbl").children].forEach((x, k) => x.classList.toggle("sel", k === sel));
+});
 $("#rs").addEventListener("click", reset);
 $("#preset").addEventListener("change", load);
 $("#useCustom").addEventListener("click", load);
