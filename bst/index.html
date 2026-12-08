@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>二分探索木 ― アルゴリズムのおへや</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+:root{--gold:light-dark(#ffc94d,#e0a92a);--edge:light-dark(#f0c3d3,#6a3a50);--node:light-dark(#fff3f6,#3a2030);
+  --L:light-dark(#2f8fc9,#8cc8f0);--R:light-dark(#7a5bd0,#c3a8f5)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.stagebar{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.stagebar span{font-size:13px;font-weight:700;padding:3px 12px;border-radius:999px;background:var(--off);color:var(--mute);border:2px solid var(--line)}
+.stagebar span.on{background:var(--pink);color:#fff;border-color:var(--pink)}
+.phase{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:4px;min-height:40px}
+.phase .pill{font-size:15px;padding:4px 14px;background:var(--berry);color:#fff}
+.phase .pill.wait{background:var(--pinkSoft);color:var(--berry)}
+.phase .pill.ok{background:var(--mint);color:#fff}
+.phase .pill.no{background:var(--mute);color:#fff}
+.say{color:var(--mute);font-size:16px}
+.say b{color:var(--ink)}
+.calc{font:700 clamp(18px,2vw,24px)/1.3 var(--num);min-height:1.4em;margin:2px 0 6px}
+.calc .lt{color:var(--L)}.calc .gt{color:var(--R)}.calc .eq{color:var(--mint)}
+
+svg.tree{display:block;width:100%;height:auto;overflow:visible}
+.edge{stroke:var(--edge);stroke-width:4;stroke-linecap:round}
+.edge.hot{stroke:var(--pink);stroke-width:7}
+.edge.path{stroke:var(--gold);stroke-width:7}
+.nd{transition:transform .3s}
+.nd circle{fill:var(--node);stroke:var(--edge);stroke-width:3;transition:fill .15s}
+.nd text{font-family:var(--num);font-weight:600;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.nd.look circle{stroke:var(--pink);stroke-width:6}
+.nd.path circle{fill:light-dark(#fff0c2,#5a4a20);stroke:var(--gold)}
+.nd.new circle{fill:var(--pink);stroke:var(--pink)}
+.nd.new text{fill:#fff}
+.nd.found circle{fill:var(--mint);stroke:var(--mint)}
+.nd.found text{fill:#fff}
+.slot{fill:none;stroke:var(--pink);stroke-width:3;stroke-dasharray:6 6}
+.bub{transition:transform .3s}
+.bub rect{fill:var(--pink)}
+.bub text{fill:#fff;font:700 22px var(--num);text-anchor:middle;dominant-baseline:central}
+.bub.srch rect{fill:var(--berry)}
+.dir{font:700 15px var(--font);text-anchor:middle}
+.dir.l{fill:var(--L)}.dir.r{fill:var(--R)}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;background:var(--k);border:2.5px solid var(--b,transparent)}
+.keys{font-size:13px}
+
+.side{display:grid;gap:14px}
+.side .card{padding:16px 18px}
+.side small{display:block;font-size:13px;color:var(--mute);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font:700 15px/1 var(--num);border-radius:999px;padding:6px 10px;background:var(--off);border:2px solid var(--line)}
+.chip.done{opacity:.35}
+.chip.now{background:var(--pink);color:#fff;border-color:var(--pink)}
+.nums{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:baseline}
+.nums b{font:700 26px/1 var(--num);color:var(--pink)}
+.nums span{font-size:13px;color:var(--mute)}
+.findbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.findbox input{font:700 18px var(--num);width:5em;border:2px solid var(--line);border-radius:999px;padding:6px 14px;background:var(--panel);color:var(--ink)}
+
+.banner .k{font:700 1.4em/1 var(--num)}
+.banner .note{font-weight:500;font-size:16px;opacity:.9}
+.guess{display:flex;flex-wrap:wrap;gap:8px}
+.guess button{background:transparent;color:#fff;border-color:rgba(255,255,255,.6);min-height:38px;font-size:17px;font-family:var(--num)}
+.guess button[aria-pressed=true]{background:#fff;color:var(--berry);border-color:#fff}
+
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.how h3{margin:0 0 8px;font-size:20px;font-weight:900}
+.how p,.how ol{margin:0 0 10px;font-size:15px}
+pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+.try{margin:0;padding-left:1.3em}
+.try li{margin:4px 0}
+@media(max-width:960px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div>
+    <a class="home-link" href="../">🏠 おうちにもどる</a>
+    <h1>二分探索木</h1>
+    <p class="sub">「小さいのは左、大きいのは右」のルールで数をしまっていく木。しまうときも探すときも、上から順にくらべておりていくだけ。</p>
+  </div>
+  <div class="ctrl">
+    <label for="n">数の個数
+      <select id="n"><option>7</option><option selected>15</option><option>25</option></select>
+    </label>
+    <label for="ord">入れる順番
+      <select id="ord">
+        <option value="rand" selected>バラバラ</option>
+        <option value="sorted">小さい順（そろった順）</option>
+        <option value="bal">まん中から（バランスよく）</option>
+      </select>
+    </label>
+    <button id="shuffle" type="button">数をかえる</button>
+    <label for="sp">速さ
+      <input id="sp" type="range" min="0" max="100" value="45">
+    </label>
+    <button id="back" type="button">1手戻る</button>
+    <button id="step" type="button">1手進む</button>
+    <button id="one" type="button">1こ進む</button>
+    <button id="go" class="btn-main" type="button">スタート</button>
+    <button id="rs" type="button">リセット</button>
+  </div>
+</header>
+
+<main class="band wrap" style="padding-top:0">
+  <section class="card" aria-label="木">
+    <div class="stagebar"><span id="st1">① 木に入れる</span><span id="st2">② 探す</span></div>
+    <div class="phase">
+      <span class="pill wait" id="ph">じゅんび</span>
+      <span class="say" id="say"></span>
+    </div>
+    <div class="calc" id="calc"></div>
+    <svg class="tree" id="tree" aria-hidden="true"></svg>
+    <div class="legend">
+      <span style="--k:var(--pink)">いま入れる（探す）数</span>
+      <span style="--k:var(--node);--b:var(--pink)">いまくらべている数</span>
+      <span style="--k:light-dark(#fff0c2,#5a4a20);--b:var(--gold)">通ってきた道</span>
+      <span style="--k:var(--mint)">見つかった</span>
+      <span class="keys">探すときは、木の数をクリックしてもいいよ ／ Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <small>これから入れる数（左から順に）</small>
+      <div class="chips" id="queue"></div>
+    </div>
+    <div class="card">
+      <small>探す数</small>
+      <div class="findbox">
+        <input id="target" type="number" inputmode="numeric" aria-label="探す数">
+        <button id="rnd" type="button">ランダム</button>
+        <button id="none" type="button">ない数</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="nums">
+        <b id="height">0</b><span>段（木の高さ）</span>
+        <b id="kIns">0</b><span>回くらべた（入れるとき・合計）</span>
+        <b id="kFind">0</b><span>回くらべた（探すとき）</span>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="banner" id="res" aria-live="polite"></div>
+
+<section class="band" aria-labelledby="howTitle">
+  <h2 id="howTitle">しくみをのぞいてみよう</h2>
+  <div class="how">
+    <article class="card">
+      <h3>木のルール</h3>
+      <p>どの数から見ても、<b>左の子孫はぜんぶ小さく、右の子孫はぜんぶ大きい</b>。</p>
+      <p>だから、木を<b>左から順に読むと、小さい順に並んでいる</b>（この画面でも、左右の位置が小さい順になっているよ）。</p>
+      <p>入れるときも探すときも、てっぺんから「小さい？ 大きい？」をくり返して1段ずつおりていく。二分探索の「半分にする」を、木の形でやっている感じ。</p>
+    </article>
+    <article class="card">
+      <h3>速さは「木の高さ」で決まる</h3>
+      <p>くらべる回数は、多くても<b>木の高さ（段の数）</b>まで。</p>
+      <p>バランスよく入れると高さは <b>log₂n 段</b>くらいで、15こなら4段。</p>
+      <p>でも<b>小さい順に入れると、右へ右へとつながる一本道</b>になって、高さは n 段。これでは線形探索と同じ！ クイックソートの「右はし基準×そろった列」が遅かったのと同じ理由だよ。</p>
+      <p>実際には、木がかたむかないように自動でなおす「AVL木」「赤黒木」が使われている。</p>
+    </article>
+    <article class="card">
+      <h3>Pythonで書くと</h3>
+<pre>class Node:
+    def __init__(self, v):
+        self.value = v
+        self.left = None
+        self.right = None
+
+def insert(node, v):
+    if node is None:
+        return Node(v)          # 空いた場所にしまう
+    if v &lt; node.value:
+        node.left = insert(node.left, v)    # 左へ
+    else:
+        node.right = insert(node.right, v)  # 右へ
+    return node
+
+def search(node, v):
+    while node is not None:
+        if v == node.value:
+            return True         # 見つかった
+        node = node.left if v &lt; node.value else node.right
+    return False                # 空っぽに着いた＝ない</pre>
+    </article>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin:0 0 6px;font-size:20px;font-weight:900">ためしてみよう</h3>
+    <ol class="try">
+      <li>入れる順番を「バラバラ」「小さい順」「まん中から」に変えると、木の形と高さはどうなる？</li>
+      <li>「小さい順」で、いちばん大きい数を探すと何回くらべる？ 線形探索とくらべてみよう。</li>
+      <li>「ない数」を探すと、どこで「ない」とわかる？</li>
+      <li>木の数を左から順に読んでみよう。ほんとうに小さい順になっている？</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="foot">アルゴリズムのおへや ・ 1F 探索</footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+let seed = 13, timer = null, vals = [], order = [], target = 0;
+let S, gen, pending, steps = 0, quiet = false, flash = {}, done = false, guess = null, answer = 0, opts = [], mode = "all", built = null, lastType = "";
+const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+/* ---------- 数 ---------- */
+function makeVals() {
+  const n = +$("#n").value, set = new Set();
+  while (set.size < n) set.add(1 + Math.floor(rand() * 99));
+  vals = [...set];
+  for (let i = vals.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [vals[i], vals[j]] = [vals[j], vals[i]]; }
+  target = vals[Math.floor(rand() * n)];
+}
+function makeOrder() {
+  const o = $("#ord").value, s = vals.slice().sort((a, b) => a - b);
+  if (o === "sorted") order = s;
+  else if (o === "bal") { order = []; (function rec(l, r) { if (l > r) return; const m = (l + r) >> 1; order.push(s[m]); rec(l, m - 1); rec(m + 1, r); })(0, s.length - 1); }
+  else order = vals.slice();
+}
+function heightOf(seq) {
+  const t = [];
+  let h = 0;
+  for (const v of seq) {
+    let d = 1, cur = t.length ? 0 : -1;
+    while (cur >= 0) { const k = v < t[cur].v ? "L" : "R"; d++; if (t[cur][k] < 0) { t[cur][k] = t.length; break; } cur = t[cur][k]; }
+    t.push({ v, L: -1, R: -1 }); h = Math.max(h, d);
+  }
+  return h;
+}
+
+/* ---------- 二分探索木（1手ごとに知らせる） ---------- */
+function* insertAll() {
+  for (let q = 0; q < order.length; q++) {
+    const v = order[q];
+    yield { t: "take", v, q };
+    if (S.root < 0) { yield { t: "place", v, par: -1, dir: "", q }; continue; }
+    let cur = S.root;
+    for (;;) {
+      yield { t: "look", v, cur };
+      const dir = v < S.nodes[cur].v ? "L" : "R";
+      const ch = S.nodes[cur][dir];
+      if (ch >= 0) { yield { t: "move", v, cur, dir, to: ch }; cur = ch; }
+      else { yield { t: "place", v, par: cur, dir, q }; break; }
+    }
+  }
+  yield { t: "built" };
+  yield* searchIt();
+}
+function* searchIt() {
+  yield { t: "sstart" };
+  let cur = S.root;
+  while (cur >= 0) {
+    yield { t: "slook", cur };
+    if (S.nodes[cur].v === target) { yield { t: "found", cur }; return; }
+    const dir = target < S.nodes[cur].v ? "L" : "R", ch = S.nodes[cur][dir];
+    if (ch >= 0) { yield { t: "smove", cur, dir, to: ch }; cur = ch; }
+    else { yield { t: "notfound", cur, dir }; return; }
+  }
+  yield { t: "notfound", cur: -1, dir: "" };
+}
+const STEP = new Set(["take", "look", "move", "place", "sstart", "slook", "smove", "found", "notfound"]);
+
+function fresh() { return { nodes: [], root: -1, bub: null, at: -1, q: -1, stage: 1, kIns: 0, kFind: 0, path: [], found: -1, slot: null }; }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function phase(t, html, calc = "", cls = "") { const ph = $("#ph"); ph.className = "pill " + cls; ph.textContent = t; $("#say").innerHTML = html; $("#calc").innerHTML = calc; }
+const cmpTxt = (a, b) => a < b ? `${a} <span class="lt">＜</span> ${b}　→ 小さいので <span class="lt">左へ</span>` : a > b ? `${a} <span class="gt">＞</span> ${b}　→ 大きいので <span class="gt">右へ</span>` : `${a} <span class="eq">＝</span> ${b}　→ 見つけた！`;
+function apply(e) {
+  const N = S.nodes;
+  if (e.t === "take") {
+    S.q = e.q; S.bub = e.v; S.at = S.root; S.path = []; S.slot = null;
+    phase("📦 次の数", `次は <b>${e.v}</b> を木に入れる。${S.root < 0 ? "木はまだ空っぽ" : `てっぺんの ${N[S.root].v} からくらべていくよ`}`);
+  } else if (e.t === "look") {
+    S.at = e.cur; S.kIns++;
+    flash.look = e.cur;
+    phase("🔍 くらべる", `<b>${e.v}</b> と <b>${N[e.cur].v}</b> をくらべる`, cmpTxt(e.v, N[e.cur].v));
+  } else if (e.t === "move") {
+    S.path.push(e.cur); S.at = e.to; flash.edge = e.to;
+    phase("⬇️ おりる", `${e.dir === "L" ? "左" : "右"}の子 <b>${N[e.to].v}</b> へおりる`);
+  } else if (e.t === "place") {
+    const id = N.length;
+    N.push({ v: e.v, L: -1, R: -1, p: e.par });
+    if (e.par < 0) S.root = id; else N[e.par][e.dir] = id;
+    if (e.par >= 0) S.path.push(e.par);
+    S.bub = null; S.at = -1; flash.newn = id; flash.edge = id;
+    phase("🌱 しまう", e.par < 0 ? `空っぽなので、<b>${e.v}</b> がてっぺんになる` : `${N[e.par].v} の${e.dir === "L" ? "左" : "右"}が空いているので、そこに <b>${e.v}</b> をしまう`);
+  } else if (e.t === "built") {
+    S.stage = 2; S.q = order.length; S.path = [];
+  } else if (e.t === "sstart") {
+    S.stage = 2; S.bub = target; S.at = S.root; S.path = []; S.found = -1; S.kFind = 0;
+    phase("🔎 探す", `<b>${target}</b> を探す。てっぺんの ${N[S.root].v} からくらべていくよ`);
+  } else if (e.t === "slook") {
+    S.at = e.cur; S.kFind++; flash.look = e.cur;
+    phase("🔍 くらべる", `<b>${target}</b> と <b>${N[e.cur].v}</b> をくらべる`, cmpTxt(target, N[e.cur].v));
+  } else if (e.t === "smove") {
+    S.path.push(e.cur); S.at = e.to; flash.edge = e.to;
+    phase("⬇️ おりる", `${e.dir === "L" ? "左" : "右"}の子 <b>${N[e.to].v}</b> へおりる`);
+  } else if (e.t === "found") {
+    S.found = e.cur; S.bub = null; S.path.push(e.cur);
+    phase("🎉 見つけた！", `<b>${target}</b> は木の中にあった！ <b>${S.kFind} 回</b>くらべて見つかったよ`, "", "ok");
+  } else if (e.t === "notfound") {
+    if (e.cur >= 0) S.path.push(e.cur);
+    S.slot = e.cur >= 0 ? { par: e.cur, dir: e.dir } : null; S.bub = null;
+    phase("🙅 ない", e.cur >= 0 ? `${N[e.cur].v} の${e.dir === "L" ? "左" : "右"}は空っぽ。もしあるならここにあるはずなので、<b>${target} は木の中にない</b>（${S.kFind} 回くらべた）` : `木が空っぽなので、ない`, "", "no");
+  }
+}
+
+/* ---------- 画面 ---------- */
+function layout() {
+  const N = S.nodes, ord = [], depth = {};
+  (function rec(i, d) { if (i < 0) return; rec(N[i].L, d + 1); ord.push(i); depth[i] = d; rec(N[i].R, d + 1); })(S.root, 0);
+  const maxD = Math.max(0, ...Object.values(depth));
+  const W = 1000, count = Math.max(ord.length, 1);
+  const gap = Math.max(46, Math.min(90, 560 / Math.max(1, maxD + 1)));
+  const pos = {};
+  ord.forEach((i, k) => pos[i] = { x: (k + 1) * W / (count + 1), y: 60 + depth[i] * gap });
+  return { pos, maxD, gap, W, H: 60 + (maxD + 1) * gap + 40, ord };
+}
+function paint() {
+  const N = S.nodes, L = layout(), n = vals.length;
+  const r = n <= 7 ? 30 : n <= 15 ? 25 : 20, fs = n <= 7 ? 22 : n <= 15 ? 19 : 16;
+  const path = new Set(S.path);
+  let s = "";
+  for (let i = 0; i < N.length; i++) if (N[i].p >= 0) {
+    const a = L.pos[N[i].p], b = L.pos[i];
+    s += `<line class="edge${flash.edge === i ? " hot" : path.has(i) && path.has(N[i].p) ? " path" : ""}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
+  }
+  if (S.slot) {
+    const a = L.pos[S.slot.par], x = a.x + (S.slot.dir === "L" ? -1 : 1) * Math.min(60, L.W / (N.length + 1) / 2 + 20), y = a.y + L.gap;
+    s += `<line class="edge hot" x1="${a.x}" y1="${a.y}" x2="${x}" y2="${y}" stroke-dasharray="6 6"/><circle class="slot" cx="${x}" cy="${y}" r="${r}"/>`;
+  }
+  for (let i = 0; i < N.length; i++) {
+    const p = L.pos[i];
+    let c = "nd";
+    if (S.found === i) c += " found"; else if (flash.newn === i) c += " new"; else if (path.has(i)) c += " path";
+    if (flash.look === i) c += " look";
+    s += `<g class="${c}" data-v="${N[i].v}" style="transform:translate(${p.x}px,${p.y}px)"><circle r="${r}"/><text font-size="${fs}">${N[i].v}</text></g>`;
+  }
+  // 入れる／探す数のふきだし
+  if (S.bub !== null) {
+    const p = S.at >= 0 ? L.pos[S.at] : { x: L.W / 2, y: 60 };
+    const bx = p.x + r + 34, by = p.y - r - 10;
+    s += `<g class="bub${S.stage === 2 ? " srch" : ""}" style="transform:translate(${bx}px,${by}px)"><rect x="-30" y="-18" width="60" height="36" rx="18"/><text>${S.bub}</text></g>`;
+    if (flash.look === S.at && S.at >= 0) {
+      const v = S.bub, w = N[S.at].v;
+      if (v !== w) s += `<text class="dir ${v < w ? "l" : "r"}" x="${p.x + (v < w ? -1 : 1) * (r + 26)}" y="${p.y + r + 22}">${v < w ? "← 左" : "右 →"}</text>`;
+    }
+  }
+  const t = $("#tree");
+  t.setAttribute("viewBox", `0 0 ${L.W} ${Math.max(L.H, 200)}`);
+  t.innerHTML = s;
+  $("#queue").innerHTML = order.map((v, k) => `<span class="chip${k < S.q || (k === S.q && S.bub === null) ? " done" : k === S.q ? " now" : ""}">${v}</span>`).join("");
+  $("#height").textContent = N.length ? L.maxD + 1 : 0;
+  $("#kIns").textContent = S.kIns; $("#kFind").textContent = S.kFind;
+  $("#st1").className = S.stage === 1 ? "on" : ""; $("#st2").className = S.stage === 2 ? "on" : "";
+}
+
+/* ---------- 進め方 ---------- */
+function nextEv() { const r = gen.next(); return r.done ? null : r.value; }
+function tick() {
+  if (done) return false;
+  steps++; flash = {};
+  let e = pending || nextEv(); pending = null;
+  while (e && !STEP.has(e.t)) { apply(e); if (e.t === "built") built = clone(S); e = nextEv(); }
+  if (e) {
+    apply(e); lastType = e.t;
+    for (;;) { const f = nextEv(); if (!f) break; if (STEP.has(f.t)) { pending = f; break; } apply(f); if (f.t === "built") built = clone(S); }
+  }
+  if (!pending) { finish(); if (!quiet) paint(); return false; }
+  if (!quiet) paint();
+  return true;
+}
+function finish() {
+  done = true; stop(); flash = {};
+  const h = layout().maxD + 1, n = vals.length, lin = order.indexOf(target);
+  let hit = "";
+  if (guess !== null && mode === "all") hit = guess === h ? "予想あたり！ 🎉　" : "予想はずれ…！　";
+  const linTxt = lin >= 0 ? `入れた順に端から探す（線形探索）なら ${lin + 1} 回` : `線形探索なら ${n} 回ぜんぶ見てやっと「ない」とわかる`;
+  $("#res").innerHTML = `<span>${hit}木の高さ <span class="k">${h}</span> 段</span><span>${target} を探すのに <span class="k">${S.kFind}</span> 回</span>` +
+    `<span class="note">${linTxt}。バランスのいい木なら最大 ${Math.ceil(Math.log2(n + 1))} 回</span>`;
+  $("#go").textContent = "もう一度";
+}
+function showGuess() {
+  $("#res").innerHTML = `<span>この順番で入れると、木の高さは何段になる？</span><span class="guess">` +
+    opts.map(v => `<button type="button" data-g="${v}" aria-pressed="${guess === v}">${v} 段</button>`).join("") + `</span>`;
+}
+function makeOpts() {
+  const n = vals.length, best = Math.ceil(Math.log2(n + 1));
+  answer = heightOf(order);
+  const set = new Set([answer, best, n]);
+  const mid = Math.round((best + n) / 2);
+  if (set.size < 3) set.add(answer === n ? mid : answer + 2);
+  if (set.size < 3) set.add(answer + 1);
+  opts = [...set].sort((a, b) => a - b).slice(0, 4);
+}
+function reset(m = "all") {
+  stop();
+  mode = m;
+  if (m === "search" && built) { S = clone(built); gen = searchIt(); }
+  else { mode = "all"; S = fresh(); gen = insertAll(); built = null; }
+  pending = null; steps = 0; flash = {}; done = false;
+  $("#target").value = target;
+  if (mode === "all") phase("じゅんび", "右の「これから入れる数」を、左から順に木にしまっていくよ。しまい終わったら、探す数を探す。", "", "wait");
+  else phase("じゅんび", `木はそのままで、<b>${target}</b> を探すよ`, "", "wait");
+  $("#go").textContent = "スタート";
+  paint();
+  if (mode === "all") showGuess(); else $("#res").innerHTML = `<span>${target} を探す。何回で見つかる？</span>`;
+}
+function back() {
+  stop();
+  if (steps === 0) return;
+  const t = steps - 1, m = mode;
+  reset(m);
+  quiet = true; for (let i = 0; i < t; i++) tick(); quiet = false;
+  paint();
+  if (t > 0) $("#res").innerHTML = (guess !== null && mode === "all" ? `<span>予想：${guess} 段</span>` : "") + "<span>1手ずつ見てみよう</span>";
+  $("#go").textContent = t ? "再開" : "スタート";
+}
+const delay = () => Math.round(1400 * Math.pow(0.955, +$("#sp").value)) + 15;
+function loop() { if (tick()) timer = setTimeout(loop, delay()); }
+function stop() { clearTimeout(timer); timer = null; }
+function toggle() {
+  if (done) reset(mode);
+  if (steps === 0 && !timer) $("#res").innerHTML = guess !== null && mode === "all" ? `<span>予想：${guess} 段　スタート！</span>` : "<span>スタート！</span>";
+  if (timer) { stop(); $("#go").textContent = "再開"; }
+  else { $("#go").textContent = "一時停止"; loop(); }
+}
+function setTarget(v) {
+  target = v;
+  if (built && (done || S.stage === 2)) reset("search");
+  else { $("#target").value = v; if (steps === 0) reset("all"); }
+}
+function newAll() { makeOrder(); makeOpts(); guess = null; reset("all"); }
+
+$("#go").addEventListener("click", toggle);
+$("#step").addEventListener("click", () => {
+  stop();
+  if (!done) { if (steps === 0) $("#res").innerHTML = "<span>1手ずつ進めてみよう</span>"; $("#go").textContent = "再開"; tick(); }
+});
+$("#one").addEventListener("click", () => {
+  stop();
+  if (done) return;
+  if (steps === 0) $("#res").innerHTML = "<span>1こずつ進めてみよう</span>";
+  $("#go").textContent = "再開";
+  quiet = true;
+  let guard = 0;
+  do { tick(); } while (!done && guard++ < 500 && !["place", "found", "notfound"].includes(lastType));
+  quiet = false; paint();
+});
+$("#back").addEventListener("click", back);
+$("#rs").addEventListener("click", () => reset("all"));
+$("#n").addEventListener("change", () => { makeVals(); newAll(); });
+$("#shuffle").addEventListener("click", () => { makeVals(); newAll(); });
+$("#ord").addEventListener("change", newAll);
+$("#rnd").addEventListener("click", () => setTarget(vals[Math.floor(rand() * vals.length)]));
+$("#none").addEventListener("click", () => { let v; do { v = 1 + Math.floor(rand() * 99); } while (vals.includes(v)); setTarget(v); });
+$("#target").addEventListener("change", () => { const v = parseInt($("#target").value, 10); if (!isNaN(v)) setTarget(v); });
+$("#tree").addEventListener("click", e => { const g = e.target.closest(".nd"); if (!g || !built || S.stage !== 2) return; setTarget(+g.dataset.v); });
+$("#res").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; guess = +b.dataset.g; showGuess(); });
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,select")) return;
+  if (e.target.matches("button") && e.code === "Space") return;
+  if (e.code === "Space") { e.preventDefault(); toggle(); }
+  else if (e.key === "ArrowRight") $("#step").click();
+  else if (e.key === "ArrowLeft") back();
+  else if (e.key === "r" || e.key === "R") reset("all");
+});
+
+makeVals(); newAll();
+}
+</script>
+</body>
+</html>
