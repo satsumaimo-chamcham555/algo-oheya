@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Union-Find ― アルゴリズムのおへや</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+:root{--edge:light-dark(#d9a9bc,#7a4a60);--gold:light-dark(#ffc94d,#e0a92a)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.phase{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:4px}
+.phase .pill{font-size:15px;padding:4px 14px;background:var(--berry);color:#fff}
+.phase .pill.wait{background:var(--pinkSoft);color:var(--berry)}
+.phase .pill.ok{background:var(--mint);color:#fff}
+.phase .pill.no{background:var(--mute);color:#fff}
+.say{color:var(--mute);font-size:16px}
+.say b{color:var(--ink)}
+.emo{font-style:normal;font-size:1.15em}
+
+svg.forest{display:block;width:100%;height:auto;overflow:visible}
+.edge{stroke:var(--edge);stroke-width:3.5;fill:none}
+.edge.hot{stroke:var(--pink);stroke-width:6}
+.edge.new{stroke:var(--berry);stroke-width:6}
+.nd circle{stroke:var(--edge);stroke-width:3;transition:fill .2s}
+.nd .e{text-anchor:middle;dominant-baseline:central}
+.nd.cur circle{stroke:var(--pink);stroke-width:6}
+.nd.path circle{stroke:var(--gold);stroke-width:5}
+.nd.rootq circle{stroke:var(--berry);stroke-width:6}
+.crown{text-anchor:middle}
+
+/* 配列 */
+.arrlabel{font-size:13px;color:var(--mute);margin:12px 0 6px}
+.arr{display:flex;flex-wrap:wrap;gap:4px}
+.cell{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:46px;padding:4px 6px;border-radius:12px;background:var(--off);border:2px solid var(--line);font-size:20px;line-height:1.1;transition:transform .15s}
+.cell small{font-size:11px;color:var(--mute)}
+.cell .p{font-size:16px}
+.cell.chg{border-color:var(--berry);background:var(--pinkSoft);transform:translateY(-4px)}
+.cell.cur{border-color:var(--pink)}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:12px}
+.legend span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;background:var(--k);border:2.5px solid var(--b,transparent)}
+.keys{font-size:13px}
+
+.side{display:grid;gap:14px}
+.side .card{padding:16px 18px}
+.side small{display:block;font-size:13px;color:var(--mute);margin-bottom:8px}
+.ops{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
+.op{font-size:15px;border-radius:12px;padding:4px 10px;background:var(--off);border:2px solid var(--line);display:flex;gap:6px;align-items:center}
+.op small{font-size:12px;color:var(--mute);margin-left:auto;white-space:nowrap}
+.op.done{opacity:.45}
+.op.now{border-color:var(--pink);background:var(--pinkSoft)}
+.nums{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:baseline}
+.nums b{font:700 26px/1 var(--num);color:var(--pink)}
+.nums span{font-size:13px;color:var(--mute)}
+
+.banner .k{font:700 1.4em/1 var(--num)}
+.banner .note{font-weight:500;font-size:16px;opacity:.9}
+.guess{display:flex;flex-wrap:wrap;gap:8px}
+.guess button{background:transparent;color:#fff;border-color:rgba(255,255,255,.6);min-height:38px;font-size:17px;font-family:var(--num)}
+.guess button[aria-pressed=true]{background:#fff;color:var(--berry);border-color:#fff}
+
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.how h3{margin:0 0 8px;font-size:20px;font-weight:900}
+.how p,.how ol{margin:0 0 10px;font-size:15px}
+.how ol{padding-left:1.3em}
+pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+.try{margin:0;padding-left:1.3em}
+.try li{margin:4px 0}
+@media(max-width:960px){.wrap{grid-template-columns:1fr}.ops{max-height:180px}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div>
+    <a class="home-link" href="../">🏠 おうちにもどる</a>
+    <h1>Union-Find</h1>
+    <p class="sub">どうぶつたちの「なかよしグループ」を管理する。グループごとにリーダーを1匹決めて、「リーダーが同じ ＝ 同じグループ」で判定するよ。</p>
+  </div>
+  <div class="ctrl">
+    <label for="n">どうぶつの数
+      <select id="n"><option>8</option><option selected>12</option><option>16</option></select>
+    </label>
+    <label for="seq">なかよしになる順番
+      <select id="seq"><option value="rand" selected>バラバラ</option><option value="chain">いじわる（となりどうし順に）</option></select>
+    </label>
+    <label for="mode">くふう
+      <select id="mode">
+        <option value="none">なし</option>
+        <option value="size" selected>小さいグループを大きい方の下に</option>
+        <option value="both">↑＋経路圧縮</option>
+      </select>
+    </label>
+    <button id="shuffle" type="button">順番をかえる</button>
+    <label for="sp">速さ
+      <input id="sp" type="range" min="0" max="100" value="40">
+    </label>
+    <button id="back" type="button">1手戻る</button>
+    <button id="step" type="button">1手進む</button>
+    <button id="one" type="button">1こ進む</button>
+    <button id="go" class="btn-main" type="button">スタート</button>
+    <button id="rs" type="button">リセット</button>
+  </div>
+</header>
+
+<main class="band wrap" style="padding-top:0">
+  <section class="card" aria-label="なかよしグループ">
+    <div class="phase" data-stable>
+      <span class="pill wait" id="ph">じゅんび</span>
+      <span class="say" id="say"></span>
+    </div>
+    <svg class="forest" id="forest" aria-hidden="true"></svg>
+    <div class="arrlabel">配列で見ると（それぞれの「親」をメモしているだけ。親が自分なら、その子がリーダー）</div>
+    <div class="arr" id="arr"></div>
+    <div class="legend">
+      <span style="--k:var(--panel);--b:var(--pink)">いま見ているどうぶつ</span>
+      <span style="--k:var(--panel);--b:var(--gold)">たどってきた道</span>
+      <span style="--k:var(--pinkSoft);--b:var(--berry)">親が書きかわった</span>
+      <span class="keys">👑 ＝ グループのリーダー（代表）／ 同じ色 ＝ 同じグループ ／ Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <small>やることリスト</small>
+      <div class="ops" id="ops"></div>
+    </div>
+    <div class="card">
+      <div class="nums">
+        <b id="ups">0</b><span>回 親をたどった（合計）</span>
+        <b id="height">0</b><span>段 いちばん高い木</span>
+        <b id="groups">0</b><span>グループ</span>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="banner" id="res" aria-live="polite"></div>
+
+<section class="band" aria-labelledby="howTitle">
+  <h2 id="howTitle">しくみをのぞいてみよう</h2>
+  <div class="how">
+    <article class="card">
+      <h3>2つの操作だけ</h3>
+      <ol>
+        <li><b>Find（リーダーを探す）</b>：「親」を矢印の向きにたどっていく。親が自分自身になったら、そこがリーダー。</li>
+        <li><b>Union（なかよしにする）</b>：2匹のリーダーを探して、ちがっていたら、片方のリーダーをもう片方のリーダーの下につなげる。これで2つのグループが1つに。</li>
+      </ol>
+      <p>「同じグループ？」は、2匹のリーダーが同じかどうかを見るだけ。最小全域木のクラスカル法で「つなぐと輪っかになる？」を調べるのに使ったのがこれだよ。</p>
+    </article>
+    <article class="card">
+      <h3>2つのくふう</h3>
+      <p><b>小さいグループを大きい方の下に</b>：何も考えずにつなぐと、木が一列にのびてたどるのが大変になる。人数の少ない方を下にすれば、木の高さはせいぜい log₂n 段。</p>
+      <p><b>経路圧縮</b>：リーダーを探したついでに、通ってきたどうぶつの親をリーダーに直接つなぎなおす。次からは1回でリーダーに着く！</p>
+      <p>2つを合わせると、ほとんど1〜2回でリーダーが見つかるくらい速くなる。</p>
+    </article>
+    <article class="card">
+      <h3>Pythonで書くと</h3>
+<pre>parent = list(range(n))   # はじめはみんな自分がリーダー
+size = [1] * n
+
+def find(x):
+    root = x
+    while parent[root] != root:     # 親をたどる
+        root = parent[root]
+    while parent[x] != root:        # 経路圧縮
+        parent[x], x = root, parent[x]
+    return root
+
+def union(a, b):
+    ra, rb = find(a), find(b)
+    if ra == rb:
+        return                      # もう同じグループ
+    if size[ra] &gt; size[rb]:
+        ra, rb = rb, ra             # 小さい方を ra に
+    parent[ra] = rb                 # 小さい方を下につなぐ
+    size[rb] += size[ra]
+
+def same(a, b):
+    return find(a) == find(b)</pre>
+    </article>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin:0 0 6px;font-size:20px;font-weight:900">ためしてみよう</h3>
+    <ol class="try">
+      <li>「いじわる」×「くふう：なし」で動かしてみよう。木はどんな形になる？ 最後の質問で何回たどる？</li>
+      <li>同じ順番のまま「小さいグループを大きい方の下に」に変えると、木の高さはどうなる？</li>
+      <li>経路圧縮を入れると、同じどうぶつのリーダーを2回目に探すときはどうなる？</li>
+      <li>配列の「親」だけで、木の形が全部わかるのはなぜだろう？</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="foot">アルゴリズムのおへや ・ 屋根裏 おまけ</footer>
+
+<script src="../common/stable.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const ANIMALS = ["🐰", "🐻", "🐱", "🐶", "🐼", "🦊", "🐷", "🐸", "🐵", "🐔", "🐧", "🐹", "🐨", "🦁", "🐯", "🐮"];
+const COLORS = ["#ffd6a5", "#bde0fe", "#caffbf", "#ffc6ff", "#fdffb6", "#d0bfff", "#ffadad", "#9bf6ff", "#e7c6a5", "#c1f0d8", "#f7d6e0", "#cfd8ff", "#ffe0b3", "#d4f1c5", "#f1d4f5", "#c9e4ff"];
+let seed = 29, timer = null, n = 12, ops = [];
+let S, gen, pending, steps = 0, quiet = false, flash = {}, done = false, guess = null, opts = [], lastType = "", answer = 0;
+const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const A = i => `<i class="emo">${ANIMALS[i]}</i>`;
+
+/* ---------- やることリスト ---------- */
+function makeOps() {
+  n = +$("#n").value;
+  ops = [];
+  if ($("#seq").value === "chain") {
+    for (let i = 0; i < n - 1; i++) ops.push({ k: "u", a: i, b: i + 1 });
+    ops.push({ k: "q", a: 0, b: n - 1 });
+    ops.push({ k: "q", a: 0, b: Math.floor(n / 2) });
+  } else {
+    // ランダムに「なかよし」を作り、ときどき「同じグループ？」を聞く
+    const par = [...Array(n).keys()], f = x => par[x] === x ? x : f(par[x]);
+    let unions = 0;
+    while (unions < n - 2) {
+      const a = Math.floor(rand() * n), b = Math.floor(rand() * n);
+      if (a === b) continue;
+      if (rand() < .28 && ops.length) { ops.push({ k: "q", a, b }); continue; }
+      ops.push({ k: "u", a, b });
+      if (f(a) !== f(b)) { par[f(a)] = f(b); unions++; }
+    }
+    for (let t = 0; t < 2; t++) { const a = Math.floor(rand() * n); let b = Math.floor(rand() * n); if (a === b) b = (b + 1) % n; ops.push({ k: "q", a, b }); }
+  }
+}
+function simulate(mode) {  // 予想用：そのくふうで合計何回たどるか
+  const par = [...Array(n).keys()], sz = Array(n).fill(1);
+  let ups = 0;
+  const find = x => {
+    const path = [x];
+    while (par[x] !== x) { x = par[x]; ups++; path.push(x); }
+    if (mode === "both") for (const y of path) par[y] = x;
+    return x;
+  };
+  for (const o of ops) {
+    const ra = find(o.a), rb = find(o.b);
+    if (o.k === "u" && ra !== rb) {
+      let c = ra, p = rb;
+      if (mode !== "none" && sz[ra] > sz[rb]) { c = rb; p = ra; }
+      par[c] = p; sz[p] += sz[c];
+    }
+  }
+  return ups;
+}
+
+/* ---------- Union-Find（1手ごとに知らせる） ---------- */
+function* find(x, who) {
+  const path = [x];
+  while (S.par[x] !== x) { yield { t: "up", x, p: S.par[x], path: path.slice(), who }; x = S.par[x]; path.push(x); }
+  yield { t: "root", x, path, who };
+  if (S.mode === "both" && path.length > 2) yield { t: "compress", path, root: x };
+  return x;
+}
+function* run() {
+  for (let q = 0; q < ops.length; q++) {
+    const o = ops[q];
+    yield { t: "op", q };
+    const ra = yield* find(o.a, "a");
+    const rb = yield* find(o.b, "b");
+    if (o.k === "u") {
+      yield { t: "ucmp", ra, rb };
+      if (ra !== rb) {
+        let c = ra, p = rb;
+        if (S.mode !== "none" && S.size[ra] > S.size[rb]) { c = rb; p = ra; }
+        yield { t: "link", c, p };
+      }
+    } else yield { t: "answer", ra, rb, q };
+  }
+  yield { t: "end" };
+}
+const STEP = new Set(["op", "up", "root", "compress", "ucmp", "link", "answer"]);
+
+function fresh() { return { par: [...Array(n).keys()], size: Array(n).fill(1), mode: $("#mode").value, q: -1, ups: 0, cur: -1, path: [], chg: [], newEdge: -1, ra: -1, rb: -1 }; }
+function phase(t, html, cls = "") { const ph = $("#ph"); ph.className = "pill " + cls; ph.textContent = t; $("#say").innerHTML = html; }
+function apply(e) {
+  if (e.t === "op") {
+    const o = ops[e.q];
+    S.q = e.q; S.ra = -1; S.rb = -1; S.path = []; S.cur = -1;
+    phase(o.k === "u" ? "🤝 なかよし" : "❓ 同じグループ？", o.k === "u"
+      ? `${A(o.a)} と ${A(o.b)} がなかよしになった！ 2匹のグループを1つにしたい。まず、それぞれのリーダーを探すよ`
+      : `${A(o.a)} と ${A(o.b)} は同じグループ？ それぞれのリーダーを探してくらべるよ`);
+  } else if (e.t === "up") {
+    S.ups++; S.cur = e.p; S.path = [...e.path, e.p];
+    flash.edge = e.x;
+    phase("⬆️ 親をたどる", `${A(e.x)} の親は ${A(e.p)} → 上へたどる`);
+  } else if (e.t === "root") {
+    S.cur = e.x; S.path = e.path;
+    if (e.who === "a") S.ra = e.x; else S.rb = e.x;
+    phase("👑 リーダー発見", `${A(e.x)} の親は自分自身 → ${e.path.length > 1 ? `${A(e.path[0])} のリーダーは ` : ""}${A(e.x)}！（${e.path.length - 1} 回たどった）`);
+  } else if (e.t === "compress") {
+    const moved = e.path.slice(0, -2);
+    for (const y of moved) S.par[y] = e.root;
+    S.chg = moved;
+    phase("✂️ 経路圧縮", `通ってきた ${moved.map(A).join("・")} を、リーダー ${A(e.root)} に直接つなぎなおす。次からは1回で着く！`);
+  } else if (e.t === "ucmp") {
+    S.path = []; S.cur = -1;
+    phase("🔍 くらべる", e.ra === e.rb
+      ? `リーダーはどちらも ${A(e.ra)} → <b>もう同じグループ</b>なので、何もしない`
+      : `リーダーは ${A(e.ra)} と ${A(e.rb)} でちがう → 2つのグループをつなげる`);
+  } else if (e.t === "link") {
+    const sc = S.size[e.c], sp = S.size[e.p];
+    S.par[e.c] = e.p; S.size[e.p] += S.size[e.c];
+    S.chg = [e.c]; flash.edge = e.c; flash.newEdge = true;
+    phase("🔗 つなげる", S.mode === "none"
+      ? `リーダー ${A(e.c)} を、リーダー ${A(e.p)} の下につなげる。これで1つのグループ（${S.size[e.p]}匹）`
+      : `${A(e.c)} のグループ（${sc}匹）の方が${sc < sp ? "小さい" : "大きくない"}ので、${A(e.c)} を ${A(e.p)} の下につなげる。これで ${S.size[e.p]}匹のグループ`);
+  } else if (e.t === "answer") {
+    S.path = []; S.cur = -1;
+    phase(e.ra === e.rb ? "⭕ 同じ！" : "❌ ちがう", e.ra === e.rb
+      ? `リーダーはどちらも ${A(e.ra)} → <b>同じグループ</b>！`
+      : `リーダーは ${A(e.ra)} と ${A(e.rb)} → <b>別のグループ</b>`, e.ra === e.rb ? "ok" : "no");
+  }
+}
+
+/* ---------- 画面 ---------- */
+const rootOf = x => { while (S.par[x] !== x) x = S.par[x]; return x; };
+function depthOf(x) { let d = 0; while (S.par[x] !== x) { x = S.par[x]; d++; } return d; }
+function paint() {
+  const kids = Array.from({ length: n }, () => []);
+  for (let i = 0; i < n; i++) if (S.par[i] !== i) kids[S.par[i]].push(i);
+  const roots = [...Array(n).keys()].filter(i => S.par[i] === i);
+  const leaves = x => kids[x].length ? kids[x].reduce((s, c) => s + leaves(c), 0) : 1;
+  const totalLeaves = roots.reduce((s, r) => s + leaves(r), 0);
+  const maxD = Math.max(...[...Array(n).keys()].map(depthOf));
+  const W = 1000, unit = W / (totalLeaves + roots.length * .3), gap = Math.max(64, Math.min(96, 420 / (maxD + 1)));
+  const r = Math.max(15, Math.min(26, unit * .36));
+  const pos = {};
+  let x0 = unit * .15;
+  const place = (x, d, left) => {
+    const w = leaves(x) * unit;
+    pos[x] = { x: left + w / 2, y: 50 + d * gap };
+    let l = left;
+    for (const c of kids[x]) { place(c, d + 1, l); l += leaves(c) * unit; }
+  };
+  for (const rt of roots) { place(rt, 0, x0); x0 += leaves(rt) * unit + unit * .3; }
+  const H = 50 + maxD * gap + r + 30;
+  const pathSet = new Set(S.path);
+  let s = `<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--edge)"/></marker></defs>`;
+  for (let i = 0; i < n; i++) if (S.par[i] !== i) {
+    const a = pos[i], b = pos[S.par[i]];
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1;
+    const x1 = a.x + dx / L * r, y1 = a.y + dy / L * r, x2 = b.x - dx / L * (r + 3), y2 = b.y - dy / L * (r + 3);
+    const cls = flash.edge === i ? (flash.newEdge ? " new" : " hot") : "";
+    s += `<line class="edge${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-end="url(#ar)"/>`;
+  }
+  for (let i = 0; i < n; i++) {
+    const p = pos[i], col = COLORS[rootOf(i) % COLORS.length];
+    let c = "nd";
+    if (i === S.cur) c += " cur"; else if (pathSet.has(i)) c += " path";
+    if (i === S.ra || i === S.rb) c += " rootq";
+    s += `<g class="${c}"><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${col}"/><text class="e" x="${p.x}" y="${p.y + 1}" font-size="${r * 1.15}">${ANIMALS[i]}</text>` +
+      (S.par[i] === i ? `<text class="crown" x="${p.x}" y="${p.y - r - 6}" font-size="${r * .8}">👑</text>` : "") + `</g>`;
+  }
+  const t = $("#forest");
+  t.setAttribute("viewBox", `0 0 ${W} ${Math.max(H, 140)}`);
+  t.innerHTML = s;
+  $("#arr").innerHTML = [...Array(n).keys()].map(i =>
+    `<div class="cell${S.chg.includes(i) ? " chg" : ""}${i === S.cur ? " cur" : ""}"><small>${i}</small>${ANIMALS[i]}<span class="p">↑${S.par[i] === i ? "自分" : ANIMALS[S.par[i]]}</span></div>`).join("");
+  $("#ops").innerHTML = ops.map((o, q) => `<div class="op${q < S.q || (done && q === S.q) ? " done" : q === S.q ? " now" : ""}">${ANIMALS[o.a]}${o.k === "u" ? " 🤝 " : " ❓ "}${ANIMALS[o.b]}<small>${o.k === "u" ? "なかよし" : "同じ？"}</small></div>`).join("");
+  const now = $("#ops").querySelector(".now"); if (now && !quiet) now.scrollIntoView({ block: "nearest" });
+  $("#ups").textContent = S.ups; $("#height").textContent = maxD + 1; $("#groups").textContent = roots.length;
+}
+
+/* ---------- 進め方 ---------- */
+function nextEv() { const r = gen.next(); return r.done ? null : r.value; }
+function tick() {
+  if (done) return false;
+  steps++; flash = {}; S.chg = [];
+  let e = pending || nextEv(); pending = null;
+  while (e && !STEP.has(e.t)) { apply(e); e = nextEv(); }
+  if (e) { apply(e); lastType = e.t; const f = nextEv(); if (f && f.t !== "end") pending = f; }
+  if (!pending) { finish(); if (!quiet) paint(); return false; }
+  if (!quiet) paint();
+  return true;
+}
+const MODE = { none: "くふうなし", size: "小さい方を下に", both: "小さい方を下に＋経路圧縮" };
+function finish() {
+  done = true; stop(); flash = {}; S.path = []; S.cur = -1; S.ra = -1; S.rb = -1;
+  phase("✨ おしまい", `ぜんぶの「なかよし」と「同じ？」が終わったよ。親をたどったのは合計 <b>${S.ups} 回</b>`, "ok");
+  let hit = "";
+  if (guess !== null) hit = guess === S.ups ? "予想あたり！ 🎉　" : "予想はずれ…！　";
+  const cmp = Object.keys(MODE).map(m => `${MODE[m]} ${simulate(m)} 回`).join("　／　");
+  $("#res").innerHTML = `<span>${hit}親をたどった回数 <span class="k">${S.ups}</span> 回</span><span class="note">同じ順番で、${cmp}</span>`;
+  $("#go").textContent = "もう一度";
+}
+function showGuess() {
+  $("#res").innerHTML = `<span>「${MODE[$("#mode").value]}」で、親をたどる回数は合計いくつ？</span><span class="guess">` +
+    opts.map(v => `<button type="button" data-g="${v}" aria-pressed="${guess === v}">${v} 回</button>`).join("") + `</span>`;
+}
+function makeOpts() {
+  answer = simulate($("#mode").value);
+  const set = new Set([answer]);
+  for (const m of ["none", "size", "both"]) set.add(simulate(m));
+  const ds = [-6, -3, 4, 7, 10];
+  let i = 0;
+  while (set.size < 3 && i < ds.length) { if (answer + ds[i] > 0) set.add(answer + ds[i]); i++; }
+  opts = [...set].sort((a, b) => a - b).slice(0, 4);
+  if (!opts.includes(answer)) opts[opts.length - 1] = answer;
+  opts.sort((a, b) => a - b);
+}
+function reset() {
+  stop();
+  S = fresh(); gen = run(); pending = null; steps = 0; flash = {}; done = false;
+  phase("じゅんび", "はじめは、みんなが自分ひとりのグループで、自分がリーダー 👑。右の「やることリスト」を上から順にやっていくよ。", "wait");
+  $("#go").textContent = "スタート";
+  paint(); showGuess();
+  stableText(m => { quiet = true; let g = 0; do { m(); } while (tick() && g++ < 30000); m(); quiet = false; }, () => reset());
+}
+function back() {
+  stop();
+  if (steps === 0) return;
+  const t = steps - 1;
+  reset();
+  quiet = true; for (let i = 0; i < t; i++) tick(); quiet = false;
+  paint();
+  if (t > 0) $("#res").innerHTML = (guess !== null ? `<span>予想：${guess} 回</span>` : "") + "<span>1手ずつ見てみよう</span>";
+  $("#go").textContent = t ? "再開" : "スタート";
+}
+const delay = () => Math.round(1500 * Math.pow(0.955, +$("#sp").value)) + 15;
+function loop() { if (tick()) timer = setTimeout(loop, delay()); }
+function stop() { clearTimeout(timer); timer = null; }
+function toggle() {
+  if (done) reset();
+  if (steps === 0 && !timer) $("#res").innerHTML = guess !== null ? `<span>予想：${guess} 回　スタート！</span>` : "<span>スタート！</span>";
+  if (timer) { stop(); $("#go").textContent = "再開"; }
+  else { $("#go").textContent = "一時停止"; loop(); }
+}
+function newAll() { makeOps(); makeOpts(); guess = null; reset(); }
+
+$("#go").addEventListener("click", toggle);
+$("#step").addEventListener("click", () => {
+  stop();
+  if (!done) { if (steps === 0) $("#res").innerHTML = "<span>1手ずつ進めてみよう</span>"; $("#go").textContent = "再開"; tick(); }
+});
+$("#one").addEventListener("click", () => {
+  stop();
+  if (done) return;
+  if (steps === 0) $("#res").innerHTML = "<span>1こずつ進めてみよう</span>";
+  $("#go").textContent = "再開";
+  quiet = true;
+  let g = 0;
+  do { tick(); } while (!done && g++ < 2000 && !(pending && pending.t === "op"));  // 次の「やること」の手前まで
+  quiet = false; paint();
+});
+$("#back").addEventListener("click", back);
+$("#rs").addEventListener("click", reset);
+for (const id of ["#n", "#seq"]) $(id).addEventListener("change", newAll);
+$("#mode").addEventListener("change", () => { makeOpts(); guess = null; reset(); });
+$("#shuffle").addEventListener("click", newAll);
+$("#res").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; guess = +b.dataset.g; showGuess(); });
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,select")) return;
+  if (e.target.matches("button") && e.code === "Space") return;
+  if (e.code === "Space") { e.preventDefault(); toggle(); }
+  else if (e.key === "ArrowRight") $("#step").click();
+  else if (e.key === "ArrowLeft") back();
+  else if (e.key === "r" || e.key === "R") reset();
+});
+
+newAll();
+}
+</script>
+</body>
+</html>
