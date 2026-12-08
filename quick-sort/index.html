@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>クイックソート ― アルゴリズムのおへや</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+:root{--unk:light-dark(#ece3dc,#4a3a42);--smallZ:light-dark(#ffbfd5,#7a3456);--bigZ:light-dark(#d8cbf6,#4d3d72)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px;align-items:start}
+.phase{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:10px;min-height:40px}
+.phase .pill{font-size:15px;padding:4px 14px;background:var(--berry);color:#fff}
+.phase .pill.wait{background:var(--pinkSoft);color:var(--berry)}
+.phase .pill.ok{background:var(--mint);color:#fff}
+.say{color:var(--mute);font-size:16px}
+.say b{color:var(--ink)}
+
+/* 棒グラフ */
+.stage{position:relative;padding-top:26px}
+.bars{position:relative;display:flex;align-items:flex-end;gap:var(--gap,4px);height:clamp(170px,24vw,240px)}
+.bar{flex:1 1 0;position:relative;border-radius:9px 9px 4px 4px;background:var(--unk);border:2.5px solid transparent;
+  transition:height .2s,background .15s,opacity .2s,transform .15s}
+.bar b{position:absolute;left:0;right:0;bottom:5px;text-align:center;font:600 clamp(11px,1.3vw,15px)/1 var(--num);color:var(--ink)}
+.bars.tiny .bar b{display:none}
+.bar.dim{opacity:.28}
+.bar.small{background:var(--smallZ)}
+.bar.bigz{background:var(--bigZ)}
+.bar.piv{background:var(--berry)}
+.bar.piv b{color:#fff}
+.bar.fixed{background:var(--mintSoft);opacity:1}
+.bar.cmp{border-color:var(--pink);transform:translateY(-6px);box-shadow:0 5px 0 color-mix(in srgb,var(--pink) 35%,transparent)}
+.bar.piv.cmp{border-color:var(--pink)}
+.bar.look{animation:look .35s ease-out}
+@keyframes look{60%{transform:translateY(-10px) scale(1.06)}100%{transform:translateY(-6px)}}
+.bar.sw{transform:translateY(-14px)}
+.bar.sw:not(.piv){background:var(--pink)}
+.bar.sw:not(.piv) b{color:#fff}
+.bar.fixed.sw{background:var(--mint)}
+.bar.fixed.sw b{color:#fff}
+.done .bar{background:var(--mint)}
+.done .bar b{color:#fff}
+/* 基準の高さの線 */
+.pline{position:absolute;height:0;border-top:3px dashed var(--berry);pointer-events:none;transition:bottom .2s,left .2s,width .2s;z-index:2}
+.pline span{position:absolute;right:0;top:-24px;font-size:12px;font-weight:700;color:var(--berry);background:var(--panel);padding:0 6px;border-radius:999px;white-space:nowrap}
+.pline[hidden]{display:none}
+/* 下の目印 */
+.marks{display:flex;gap:var(--gap,4px);margin-top:6px;height:20px}
+.marks span{flex:1 1 0;text-align:center;font-size:12px;font-weight:700;color:var(--berry);white-space:nowrap;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:12px}
+.legend span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;background:var(--k);border:2px solid var(--b,transparent)}
+.keys{font-size:13px;color:var(--mute)}
+
+/* 右側 */
+.side{display:grid;gap:14px}
+.side .card{padding:16px 18px}
+.side small{display:block;font-size:13px;color:var(--mute)}
+.big{font:700 clamp(40px,4.6vw,58px)/1.05 var(--num);color:var(--pink);font-variant-numeric:tabular-nums}
+.mid{font:700 26px/1.1 var(--num);font-variant-numeric:tabular-nums}
+.unit{font-size:14px;color:var(--mute);margin-left:4px}
+.refs{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline;margin-top:6px}
+.refs b{font:700 22px/1.2 var(--num)}
+.todo{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.todo span{font-size:13px;font-weight:700;background:var(--off);border:2px dashed var(--line);border-radius:999px;padding:3px 10px}
+.todo span:first-child{border-style:solid;border-color:var(--pink);color:var(--berry)}
+.todo em{font-style:normal;font-size:13px;color:var(--mute)}
+
+.banner .k{font:700 1.4em/1 var(--num)}
+.banner .note{font-weight:500;font-size:16px;opacity:.85}
+.guess{display:flex;flex-wrap:wrap;gap:8px}
+.guess button{background:transparent;color:#fff;border-color:rgba(255,255,255,.6);min-height:38px;font-size:15px}
+.guess button[aria-pressed=true]{background:#fff;color:var(--berry);border-color:#fff}
+
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.how h3{margin:0 0 8px;font-size:20px;font-weight:900}
+.how p,.how ol{margin:0 0 10px;font-size:15px}
+.how ol{padding-left:1.3em}
+pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+.try{margin:0;padding-left:1.3em}
+.try li{margin:4px 0}
+
+@media(max-width:900px){.wrap{grid-template-columns:1fr}.side{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div>
+    <a class="home-link" href="../">🏠 おうちにもどる</a>
+    <h1>クイックソート</h1>
+    <p class="sub">「基準」をひとつ決めて、それより小さい組・大きい組にふり分ける。あとは組ごとに同じことをくり返す。</p>
+  </div>
+  <div class="ctrl">
+    <label for="n">データ数 n
+      <select id="n"><option>8</option><option selected>16</option><option>32</option></select>
+    </label>
+    <label for="pat">はじめの並び
+      <select id="pat">
+        <option value="rand" selected>バラバラ</option>
+        <option value="near">ほぼそろってる</option>
+        <option value="rev">ぎゃく順</option>
+      </select>
+    </label>
+    <label for="rule">基準のえらび方
+      <select id="rule">
+        <option value="right" selected>右はし</option>
+        <option value="mid">まん中</option>
+        <option value="rand">ランダム</option>
+      </select>
+    </label>
+    <button id="shuffle" type="button">まぜなおす</button>
+    <label for="sp">速さ
+      <input id="sp" type="range" min="0" max="100" value="40">
+    </label>
+    <button id="back" type="button">1手戻る</button>
+    <button id="step" type="button">1手進む</button>
+    <button id="go" class="btn-main" type="button">スタート</button>
+    <button id="rs" type="button">リセット</button>
+  </div>
+</header>
+
+<main class="band wrap" style="padding-top:0">
+  <section class="card" aria-label="クイックソートのようす">
+    <div class="phase">
+      <span class="pill wait" id="ph">じゅんび</span>
+      <span class="say" id="say">スタートで、まず「基準」をえらぶよ。</span>
+    </div>
+    <div class="stage">
+      <div class="bars" id="bars"></div>
+      <div class="pline" id="pline" hidden><span id="plabel">基準</span></div>
+    </div>
+    <div class="marks" id="marks"></div>
+    <div class="legend">
+      <span style="--k:var(--berry)">基準</span>
+      <span style="--k:var(--unk);--b:var(--pink)">いまくらべている</span>
+      <span style="--k:var(--unk)">まだくらべていない</span>
+      <span style="--k:var(--smallZ)">基準より小さい組</span>
+      <span style="--k:var(--bigZ)">基準以上の組</span>
+      <span style="--k:var(--mintSoft)">位置が決まった</span>
+      <span class="keys">Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
+    </div>
+  </section>
+
+  <aside class="side" aria-label="回数と予定">
+    <div class="card">
+      <small>クイックソートの比較</small>
+      <span class="big" id="k">0</span><span class="unit">回</span>
+      <div><span class="mid" id="x">0</span><span class="unit">回交換</span></div>
+    </div>
+    <div class="card">
+      <small>同じ数列をほかの方法でやると（比較の回数）</small>
+      <div class="refs">
+        <span>マージソート</span><b id="refM">0</b>
+        <span>挿入ソート</span><b id="refI">0</b>
+      </div>
+    </div>
+    <div class="card">
+      <small>つぎにふり分ける範囲</small>
+      <div class="todo" id="todo"><em>なし</em></div>
+    </div>
+  </aside>
+</main>
+
+<div class="banner" id="res" aria-live="polite"></div>
+
+<section class="band" aria-labelledby="howTitle">
+  <h2 id="howTitle">しくみをのぞいてみよう</h2>
+  <div class="how">
+    <article class="card">
+      <h3>ふり分けのしかた</h3>
+      <ol>
+        <li><b>基準をえらぶ</b>：範囲の中から1つえらんで、右はしに置いておく。</li>
+        <li><b>左から1つずつ基準とくらべる</b>：小さければ左の「小さい組」へ、そうでなければ「大きい組」に置いたまま。</li>
+        <li><b>基準を2つの組のあいだへ</b>：左はぜんぶ小さく、右はぜんぶ大きいので、基準の位置はもう決まり！</li>
+        <li>小さい組と大きい組で、それぞれ同じことをくり返す。</li>
+      </ol>
+    </article>
+    <article class="card">
+      <h3>速いとき・遅いとき</h3>
+      <p><b>速いとき</b>：基準がちょうど真ん中くらいの値だと、範囲がだいたい半分ずつに分かれる。マージソートと同じで <b>n log₂n</b> 回くらい。</p>
+      <p><b>遅いとき</b>：基準がいつもいちばん大きい（小さい）値だと、片方の組が空っぽになって、1こずつしか減らない。比較は <b>n(n−1)/2</b> 回近くになっちゃう。</p>
+      <p>だから「基準のえらび方」がとても大事。</p>
+    </article>
+    <article class="card">
+      <h3>Pythonで書くと（基準は右はし）</h3>
+<pre>def quick_sort(a, lo=0, hi=None):
+    if hi is None:
+        hi = len(a) - 1
+    if lo &gt;= hi:
+        return
+    p = partition(a, lo, hi)
+    quick_sort(a, lo, p - 1)   # 小さい組
+    quick_sort(a, p + 1, hi)   # 大きい組
+
+def partition(a, lo, hi):
+    pivot = a[hi]              # 右はしを基準に
+    i = lo                     # 小さい組の次の場所
+    for j in range(lo, hi):
+        if a[j] &lt; pivot:       # 基準とくらべる
+            a[i], a[j] = a[j], a[i]
+            i += 1
+    a[i], a[hi] = a[hi], a[i]  # 基準をあいだへ
+    return i</pre>
+    </article>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin:0 0 6px;font-size:20px;font-weight:900">ためしてみよう</h3>
+    <ol class="try">
+      <li>「ほぼそろってる」×「右はし」で動かしてみよう。どうして遅くなる？ 点線（基準の高さ）に注目！</li>
+      <li>同じ並びのまま、基準を「まん中」に変えると、比較の回数はどうなる？</li>
+      <li>「つぎにふり分ける範囲」の大きさが、だいたい半分ずつになっているのはどんなとき？</li>
+      <li>マージソートは上下の段を使ったけど、クイックソートは同じ列の中だけで並べかえている。うれしいことは何だろう？</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="foot">アルゴリズムのおへや ・ 2F 整列</footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+let base = [], n = 16, seed = 31, timer = null;
+let S, gen, pending, steps = 0, quiet = false, flash = {}, guess = null, refM = 0, refI = 0, done = false;
+const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+/* ---------- データ ---------- */
+function makeData() {
+  n = +$("#n").value;
+  const set = new Set();
+  while (set.size < n) set.add(3 + Math.floor(rand() * 97));
+  const s = [...set].sort((x, y) => x - y);
+  const p = $("#pat").value;
+  if (p === "rev") base = s.reverse();
+  else if (p === "near") {
+    base = s;
+    const t = Math.max(1, Math.round(n / 8));
+    for (let c = 0; c < t; c++) { const i = Math.floor(rand() * (n - 1)); [base[i], base[i + 1]] = [base[i + 1], base[i]]; }
+  } else {
+    base = s;
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [base[i], base[j]] = [base[j], base[i]]; }
+  }
+}
+function countMerge(a) {
+  let c = 0;
+  (function ms(x) {
+    if (x.length <= 1) return x;
+    const m = x.length >> 1, L = ms(x.slice(0, m)), R = ms(x.slice(m)), r = [];
+    let i = 0, j = 0;
+    while (i < L.length && j < R.length) { c++; r.push(L[i] <= R[j] ? L[i++] : R[j++]); }
+    return r.concat(L.slice(i), R.slice(j));
+  })(a.slice());
+  return c;
+}
+function countIns(a0) {
+  const a = a0.slice(); let c = 0;
+  for (let i = 1; i < a.length; i++) { let j = i; while (j > 0) { c++; if (a[j - 1] > a[j]) { [a[j - 1], a[j]] = [a[j], a[j - 1]]; j--; } else break; } }
+  return c;
+}
+
+/* ---------- クイックソート（1手ごとに知らせる） ---------- */
+function* quick(a, rule) {
+  let ps = 97;  // 「ランダム」用のたね（毎回同じ結果になるように固定）
+  const prand = () => (ps = ps * 16807 % 2147483647) / 2147483647;
+  const st = [[0, a.length - 1]];
+  while (st.length) {
+    const [lo, hi] = st.pop();
+    if (lo > hi) continue;
+    if (lo === hi) { yield { t: "fix", i: lo, todo: st.map(r => r.slice()) }; continue; }
+    yield { t: "range", lo, hi, todo: st.map(r => r.slice()) };
+    const p = rule === "right" ? hi : rule === "mid" ? (lo + hi) >> 1 : lo + Math.floor(prand() * (hi - lo + 1));
+    yield { t: "pivot", p, lo, hi, rule };
+    const pv = a[hi];
+    let i = lo;
+    for (let j = lo; j < hi; j++) {
+      yield { t: "look", j };
+      if (a[j] < pv) { yield { t: "move", i, j, small: true }; i++; }
+      else yield { t: "move", i, j, small: false };
+    }
+    st.push([i + 1, hi]); st.push([lo, i - 1]);
+    yield { t: "place", i, hi, todo: st.filter(r => r[0] <= r[1]).map(r => r.slice()) };
+  }
+  yield { t: "end" };
+}
+const STEP = new Set(["pivot", "look", "move", "place"]);
+
+/* ---------- 状態 ---------- */
+function fresh() {
+  return { a: base.slice(), fixed: new Set(), lo: -1, hi: -1, pv: -1, i: -1, scan: -1, k: 0, x: 0, todo: [] };
+}
+function swap(a, b) { if (a === b) return; [S.a[a], S.a[b]] = [S.a[b], S.a[a]]; S.x++; }
+function phase(t, html) { const ph = $("#ph"); ph.className = "pill"; ph.textContent = t; $("#say").innerHTML = html; }
+
+function apply(e) {
+  if (e.t === "range") {
+    S.lo = e.lo; S.hi = e.hi; S.pv = -1; S.i = e.lo; S.scan = e.lo; S.todo = e.todo;
+  } else if (e.t === "fix") {
+    S.fixed.add(e.i); S.todo = e.todo;
+  } else if (e.t === "pivot") {
+    const v = S.a[e.p];
+    const who = e.rule === "right" ? "右はし" : e.rule === "mid" ? "まん中" : "ランダムにえらんだ";
+    if (e.p !== e.hi) { swap(e.p, e.hi); flash[e.p] = "sw"; flash[e.hi] = "sw"; }
+    S.pv = e.hi;
+    phase("👑 基準をえらぶ", `a[${e.lo}]〜a[${e.hi}] の ${e.hi - e.lo + 1}こ をふり分ける。${who}の <b>${v}</b> を基準に` + (e.p !== e.hi ? "して、右はしに移しておく" : "する"));
+  } else if (e.t === "look") {
+    S.k++;
+    flash[e.j] = "cmp look"; flash[S.pv] = "cmp look";
+    phase("🔍 くらべる", `<b>${S.a[e.j]}</b> と 基準 <b>${S.a[S.pv]}</b> をくらべる…`);
+  } else if (e.t === "move") {
+    const v = S.a[e.j], pv = S.a[S.pv];
+    if (e.small) {
+      if (e.i !== e.j) { swap(e.i, e.j); flash[e.i] = "sw"; flash[e.j] = "sw"; phase("➡️ ふり分ける", `<b>${v}</b> は基準 ${pv} より小さい → 左の「小さい組」へ入れかえ`); }
+      else { flash[e.j] = "sw"; phase("➡️ ふり分ける", `<b>${v}</b> は基準 ${pv} より小さい → そのまま「小さい組」に入る`); }
+      S.i = e.i + 1;
+    } else {
+      phase("➡️ ふり分ける", `<b>${v}</b> は基準 ${pv} 以上 → 「大きい組」に置いたまま`);
+    }
+    S.scan = e.j + 1;
+  } else if (e.t === "place") {
+    const v = S.a[e.hi];
+    swap(e.i, e.hi); flash[e.i] = "sw"; if (e.i !== e.hi) flash[e.hi] = "sw";
+    S.fixed.add(e.i); S.pv = -1; S.i = e.i; S.scan = e.hi + 1; S.todo = e.todo;
+    const L = e.i - S.lo, R = S.hi - e.i;
+    phase("📍 位置が決定", `基準 <b>${v}</b> を「小さい組」と「大きい組」のあいだへ。これで ${v} の場所は決まり！（左 ${L}こ ／ 右 ${R}こ）`);
+  } else if (e.t === "end") {
+    for (let i = 0; i < n; i++) S.fixed.add(i);
+  }
+}
+
+/* ---------- 画面 ---------- */
+function build() {
+  const g = n > 16 ? "2px" : "4px";
+  for (const id of ["#bars", "#marks"]) $(id).style.setProperty("--gap", g);
+  $("#bars").className = "bars" + (n > 16 ? " tiny" : "");
+  $("#bars").innerHTML = base.map(() => `<div class="bar"><b></b></div>`).join("");
+  $("#marks").innerHTML = base.map(() => `<span></span>`).join("");
+}
+function paint() {
+  const max = Math.max(...base), bars = $("#bars").children, marks = $("#marks").children;
+  for (let x = 0; x < n; x++) {
+    const v = S.a[x], b = bars[x];
+    b.style.height = Math.max(8, v / max * 100) + "%";
+    b.firstChild.textContent = v;
+    b.title = `a[${x}] = ${v}`;
+    let c = "bar";
+    const inR = x >= S.lo && x <= S.hi;
+    if (S.fixed.has(x)) c += " fixed";
+    else if (x === S.pv) c += " piv";
+    else if (!inR) c += " dim";
+    else if (x < S.i) c += " small";
+    else if (x < S.scan) c += " bigz";
+    if (flash[x]) c += " " + flash[x];
+    b.className = c;
+    marks[x].textContent = x === S.pv ? "基準" : (flash[x] || "").includes("look") ? "▲" : "";
+  }
+  // 基準の高さの線
+  const pl = $("#pline");
+  if (S.pv >= 0 && !done) {
+    const w = $("#bars").clientWidth, gap = n > 16 ? 2 : 4, cw = (w - gap * (n - 1)) / n;
+    pl.hidden = false;
+    pl.style.left = (S.lo * (cw + gap) - 4) + "px";
+    pl.style.width = ((S.hi - S.lo + 1) * (cw + gap) - gap + 8) + "px";
+    pl.style.bottom = (S.a[S.pv] / max * $("#bars").clientHeight) + "px";
+    $("#plabel").textContent = "基準 " + S.a[S.pv];
+  } else pl.hidden = true;
+  $("#k").textContent = S.k; $("#x").textContent = S.x;
+  const td = S.todo.slice().reverse().filter(r => r[0] <= r[1]);
+  $("#todo").innerHTML = td.length ? td.map(r => `<span>a[${r[0]}]〜a[${r[1]}]（${r[1] - r[0] + 1}こ）</span>`).join("") : "<em>なし</em>";
+  $("#bars").classList.toggle("done", done);
+}
+
+/* ---------- 進め方 ---------- */
+function nextEv() { const r = gen.next(); return r.done ? null : r.value; }
+function tick() {
+  if (done) return false;
+  steps++; flash = {};
+  let e = pending || nextEv(); pending = null;
+  while (e && !STEP.has(e.t)) { apply(e); e = nextEv(); }
+  if (e) {
+    apply(e);
+    for (;;) { const f = nextEv(); if (!f) break; if (STEP.has(f.t) || f.t === "range") { pending = f; break; } apply(f); }
+  }
+  if (!pending) { let f; while ((f = nextEv())) apply(f); finish(); if (!quiet) paint(); return false; }
+  if (!quiet) paint();
+  return true;
+}
+function finish() {
+  done = true; stop(); flash = {};
+  $("#ph").className = "pill ok"; $("#ph").textContent = "✨ そろった！";
+  $("#say").innerHTML = `比較 <b>${S.k} 回</b>・交換 <b>${S.x} 回</b>でぜんぶそろったよ`;
+  const win = S.k < refM ? "quick" : S.k > refM ? "merge" : "tie";
+  let hit = "";
+  if (guess) hit = (guess === win || win === "tie") ? "予想あたり！ 🎉　" : "予想はずれ…！　";
+  $("#res").innerHTML = `<span>${hit}${win === "quick" ? "クイックソートの勝ち！" : win === "merge" ? "今回はマージソートの勝ち！" : "引き分け！"}</span>` +
+    `<span>クイック <span class="k">${S.k}</span> 回</span><span>マージ <span class="k">${refM}</span> 回</span>` +
+    `<span class="note">n(n−1)/2 = ${n * (n - 1) / 2}　／　n log₂n ≒ ${Math.round(n * Math.log2(n))}</span>`;
+  $("#go").textContent = "もう一度";
+}
+function showGuess() {
+  $("#res").innerHTML = `<span>この並び・この基準のえらび方で、少ない比較でそろうのはどっち？</span><span class="guess">` +
+    [["quick", "クイックソート"], ["merge", "マージソート"]].map(([g, v]) => `<button type="button" data-g="${g}" aria-pressed="${guess === g}">${v}</button>`).join("") +
+    `</span>`;
+}
+function reset() {
+  stop();
+  S = fresh(); gen = quick(S.a, $("#rule").value); pending = null; steps = 0; flash = {}; done = false;
+  refM = countMerge(base); refI = countIns(base);
+  $("#refM").textContent = refM; $("#refI").textContent = refI;
+  build();
+  $("#ph").className = "pill wait"; $("#ph").textContent = "じゅんび";
+  $("#say").innerHTML = "スタートで、まず「基準」をえらぶよ。";
+  $("#go").textContent = "スタート";
+  paint(); showGuess();
+}
+function back() {
+  stop();
+  if (steps === 0) return;
+  const t = steps - 1;
+  reset();
+  quiet = true; for (let i = 0; i < t; i++) tick(); quiet = false;
+  paint();
+  if (t > 0) $("#res").innerHTML = (guess ? `<span>予想：${guess === "quick" ? "クイックソート" : "マージソート"}</span>` : "") + "<span>1手ずつ見てみよう</span>";
+  $("#go").textContent = t ? "再開" : "スタート";
+}
+const delay = () => Math.round(1500 * Math.pow(0.955, +$("#sp").value)) + 15;
+function loop() { if (tick()) timer = setTimeout(loop, delay()); }
+function stop() { clearTimeout(timer); timer = null; }
+function toggle() {
+  if (done) reset();
+  if (steps === 0 && !timer) $("#res").innerHTML = guess ? `<span>予想：${guess === "quick" ? "クイックソート" : "マージソート"}　よーい、どん！</span>` : "<span>よーい、どん！</span>";
+  if (timer) { stop(); $("#go").textContent = "再開"; }
+  else { $("#go").textContent = "一時停止"; loop(); }
+}
+
+$("#go").addEventListener("click", toggle);
+$("#step").addEventListener("click", () => {
+  stop();
+  if (!done) { if (steps === 0) $("#res").innerHTML = "<span>1手ずつ進めてみよう</span>"; $("#go").textContent = "再開"; tick(); }
+});
+$("#back").addEventListener("click", back);
+$("#rs").addEventListener("click", reset);
+for (const id of ["#n", "#pat"]) $(id).addEventListener("change", () => { makeData(); reset(); });
+$("#rule").addEventListener("change", reset);
+$("#shuffle").addEventListener("click", () => { makeData(); reset(); });
+$("#res").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; guess = b.dataset.g; showGuess(); });
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,select")) return;
+  if (e.target.matches("button") && e.code === "Space") return;
+  if (e.code === "Space") { e.preventDefault(); toggle(); }
+  else if (e.key === "ArrowRight") $("#step").click();
+  else if (e.key === "ArrowLeft") back();
+  else if (e.key === "r" || e.key === "R") reset();
+});
+addEventListener("resize", () => paint());
+
+makeData(); reset();
+}
+</script>
+</body>
+</html>
