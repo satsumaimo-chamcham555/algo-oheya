@@ -73,6 +73,49 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
   .head{grid-template-columns:minmax(0,1fr) auto}
   .say{grid-column:1/-1;grid-row:2}
 }
+
+/* ---------- 1画面で3つ見くらべられるように、つめる ---------- */
+.top{padding:10px max(3vw,16px) 12px;margin-bottom:10px;align-items:center;border-radius:0 0 24px 24px;gap:8px 24px}
+.top h1{font-size:clamp(22px,2.4vw,30px)}
+.top .sub{font-size:13px;margin-top:2px}
+.top .home-link{margin-bottom:2px;font-size:13px}
+.top .ctrl{gap:6px}
+.top .ctrl label{font-size:12px;gap:2px}
+.top .ctrl select,.top .ctrl button{min-height:36px;font-size:14px;padding:0 12px}
+.top .ctrl .btn-main{min-width:6.5em}
+.top .ctrl input[type=range]{height:36px;width:7em}
+#res{margin:0 max(3vw,16px) 10px;padding:8px 22px;min-height:50px;font-size:clamp(15px,1.6vw,19px)}
+#res .note{font-size:14px}
+#res .guess button{min-height:32px;font-size:14px}
+.lanes{gap:8px;padding-bottom:8px}
+.lanes .card{padding:8px 16px 10px;box-shadow:0 4px 0 var(--line)}
+.head{margin-bottom:2px;gap:2px 14px}
+.tag{font-size:clamp(17px,1.8vw,21px);gap:8px}
+.tag i{width:12px;height:12px}
+.rank{font-size:12px;padding:4px 8px}
+.say{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cnt{gap:14px}
+.cnt div span{font-size:clamp(24px,2.6vw,32px)}
+.cnt div.x span{font-size:clamp(17px,1.8vw,22px)}
+.cnt small{font-size:12px}
+.bars{height:clamp(50px,calc((100dvh - var(--over,330px)) / 3),190px);padding-top:12px}
+:root{--over:348px}
+@media(max-width:1100px){:root{--over:400px}}
+@media(max-height:940px){
+  .top .sub{display:none}
+  .top{padding-top:8px;padding-bottom:10px}
+  .lanes .card{padding:6px 16px 8px}
+  #res{min-height:44px;padding:6px 20px;margin-bottom:8px}
+  .keys{display:none}
+}
+.bar b{font-size:clamp(10px,1.1vw,13px);bottom:3px}
+.legend{margin-top:6px;font-size:12px;gap:4px 14px}
+.legend span::before{width:11px;height:11px}
+.keys{font-size:12px}
+@media(max-width:640px){
+  .say{white-space:normal}
+  .bars{height:clamp(70px,16vh,120px)}
+}
 </style>
 </head>
 <body>
@@ -104,6 +147,8 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
     <button id="rs" type="button">リセット</button>
   </div>
 </header>
+
+<div class="banner" id="res" aria-live="polite"></div>
 
 <main class="band lanes">
   <section class="card lane bub" aria-label="バブルソート">
@@ -140,7 +185,6 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
   </section>
 </main>
 
-<div class="banner" id="res" aria-live="polite"></div>
 
 <section class="band" aria-labelledby="howTitle">
   <h2 id="howTitle">しくみをのぞいてみよう</h2>
