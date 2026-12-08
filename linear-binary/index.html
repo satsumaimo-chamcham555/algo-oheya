@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>探索アルゴリズム対決</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday classroom, projected on a screen: big, clear, cute
+   IDEA a two-lane race track; each lane is the same sorted array, one runner per algorithm
+   PICTURE the two arrays themselves, lit up step by step, with big comparison counters
+   COLOUR cream ground, cocoa text, bright pink = 線形探索, berry = 二分探索, mint = found
+   TYPE Zen Maru Gothic (rounded Japanese) + Fredoka for numbers
+   LAYOUT title + controls strip on top, two full-width lanes stacked, result banner below; stacks on phone */
+:root{color-scheme:light dark;--bg:light-dark(#fff6e9,#2a1620);--panel:light-dark(#fffdf8,#3a2030);--ink:light-dark(#4a2a35,#fbe9ee);--mute:light-dark(#8a6470,#d6b3bf);--lin:#ff6fa3;--linSoft:light-dark(#ffe1ec,#5c2840);--bin:light-dark(#a8326e,#f29bc6);--binSoft:light-dark(#f6d3e6,#5a2a48);--ok:#2fb38a;--line:light-dark(#f4cfdc,#5e3446);--off:light-dark(#fff3f6,#321b28);--head:light-dark(#ffd6e5,#4a2236)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--head);border-radius:0 0 32px 32px;margin-bottom:22px}
+.band{padding:clamp(16px,2.4vw,32px) max(3vw,16px)}
+.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(28px,3.6vw,46px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+.sub{margin:6px 0 0;color:var(--mute)}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.ctrl label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}
+select,button,input[type=number]{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:999px;min-height:44px;padding:0 18px}
+input[type=number]{width:7em}
+button{cursor:pointer;font-weight:700}
+button:hover{border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--lin);outline-offset:2px}
+#go{background:var(--lin);color:#fff;border-color:var(--lin);min-width:7.5em;box-shadow:0 4px 0 color-mix(in srgb,var(--lin) 60%,#000)}
+input[type=range]{width:9em;accent-color:var(--lin);height:44px}
+.lanes{display:grid;gap:18px;padding-top:0}
+.lane{background:var(--panel);border-radius:28px;padding:20px 22px 22px;border:2px solid var(--line);box-shadow:0 6px 0 var(--line)}
+.head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 18px;align-items:center;margin-bottom:14px}
+.tag{font-weight:800;font-size:clamp(20px,2.2vw,28px);display:flex;align-items:center;gap:10px;white-space:nowrap}
+.tag i{width:16px;height:16px;border-radius:50%;display:inline-block}
+.lin .tag i{background:var(--lin)}.bin .tag i{background:var(--bin)}
+.say{color:var(--mute);font-size:16px;font-family:"Zen Maru Gothic",sans-serif;font-weight:500}
+.say b{color:var(--ink)}
+.cnt{text-align:right;white-space:nowrap;line-height:1}
+.cnt span{font:700 clamp(40px,5vw,64px)/1 "Fredoka",sans-serif;font-variant-numeric:tabular-nums}
+.cnt small{font-size:15px;color:var(--mute);margin-left:4px}
+.lin .cnt span{color:var(--lin)}.bin .cnt span{color:var(--bin)}
+.arr{display:grid;gap:4px}
+.c{position:relative;border-radius:12px;background:var(--off);border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font:600 clamp(14px,1.5vw,20px)/1 "Fredoka",sans-serif;cursor:pointer;transition:background .15s,opacity .15s,transform .15s}
+.c em{font-style:normal;font-size:11px;font-weight:500;color:var(--mute);margin-top:4px}
+.big .c{aspect-ratio:1/1.15}
+.small .c{aspect-ratio:1;border-width:0;border-radius:50%;font-size:0}
+.small .c em{display:none}
+.c.tgt{box-shadow:inset 0 0 0 3px var(--ok)}
+.lin .c.seen{background:var(--linSoft);opacity:.65}
+.lin .c.now{background:var(--lin);color:#fff;transform:translateY(-4px);opacity:1}
+.bin .c.out{opacity:.18}
+.bin .c.rng{background:var(--binSoft)}
+.bin .c.now{background:var(--bin);color:#fff;transform:translateY(-4px)}
+.c.found{background:var(--ok)!important;color:#fff!important;opacity:1!important;transform:translateY(-4px)}
+.c.now em,.c.found em{color:#fff}
+.small .c.now,.small .c.found{transform:none}
+.mark{position:absolute;top:-20px;font:600 13px/1 "Fredoka",sans-serif;color:var(--bin)}
+.small .mark{display:none}
+.res{margin:0 max(3vw,16px) 28px;padding:18px 26px;border-radius:28px;background:var(--bin);color:#fff;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;font-size:clamp(18px,2vw,24px);font-weight:700;min-height:72px}
+.res .k{font:700 1.4em/1 "Fredoka",sans-serif}
+.res .note{font-weight:500;font-size:16px;opacity:.8}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:12px}
+.legend span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;background:var(--k)}
+.keys{font-size:13px;color:var(--mute)}
+@media(max-width:600px){.head{grid-template-columns:minmax(0,1fr) auto}.say{grid-column:1/-1;grid-row:2}.ctrl label{flex:1 1 40%}input[type=range]{width:100%}}
+@media(prefers-reduced-motion:reduce){.c{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div>
+    <h1>線形探索 vs 二分探索</h1>
+    <p class="sub">同じ昇順の配列から同じ値を探す。1回の比較に同じ時間をかけて、同時にスタート。</p>
+  </div>
+  <div class="ctrl">
+    <label for="n">データ数 n
+      <select id="n"><option>7</option><option selected>15</option><option>31</option><option>100</option><option>1000</option></select>
+    </label>
+    <label for="s">探索値 s
+      <input id="s" type="number" inputmode="numeric">
+    </label>
+    <button id="rnd" type="button">ランダム</button>
+    <button id="none" type="button">存在しない値</button>
+    <label for="sp">速さ
+      <input id="sp" type="range" min="0" max="100" value="45">
+    </label>
+    <button id="step" type="button">1手進む</button>
+    <button id="go" type="button">スタート</button>
+    <button id="rs" type="button">リセット</button>
+  </div>
+</header>
+
+<main class="band lanes">
+  <section class="lane lin" aria-label="線形探索">
+    <div class="head">
+      <div class="tag"><i></i>線形探索</div>
+      <div class="say" id="sayL">端から順に一つずつ調べる</div>
+      <div class="cnt"><span id="kL">0</span><small>回比較</small></div>
+    </div>
+    <div class="arr" id="aL"></div>
+  </section>
+  <section class="lane bin" aria-label="二分探索">
+    <div class="head">
+      <div class="tag"><i></i>二分探索</div>
+      <div class="say" id="sayB">真ん中と比べて、探す範囲を半分にする</div>
+      <div class="cnt"><span id="kB">0</span><small>回比較</small></div>
+    </div>
+    <div class="arr" id="aB"></div>
+    <div class="legend">
+      <span style="--k:var(--binSoft)">探索範囲（i〜j）</span>
+      <span style="--k:var(--bin)">中央値 a[m]</span>
+      <span style="--k:var(--ok)">見つかった</span>
+      <span class="keys">マスをクリックするとその値を探索値にできます ／ Space: スタート・一時停止　→: 1手　R: リセット</span>
+    </div>
+  </section>
+</main>
+<div class="res" id="res" aria-live="polite">どっちが先に見つけると思う？ 予想してからスタート！</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+let a=[],n=15,s=0,L,B,timer=null,seed=7;
+const rand=()=>(seed=seed*16807%2147483647)/2147483647;
+
+function makeData(){
+  n=+$('n').value;
+  const set=new Set();
+  while(set.size<n)set.add(1+Math.floor(rand()*n*6));
+  a=[...set].sort((x,y)=>x-y);
+}
+function pickRandom(){s=a[Math.floor(rand()*n)];$('s').value=s;}
+function pickMissing(){
+  let v;do{v=1+Math.floor(rand()*n*6);}while(a.includes(v));
+  s=v;$('s').value=s;
+}
+function cols(){
+  const w=$('aL').clientWidth||900;
+  if(n<=31){const c=Math.min(n,Math.max(8,Math.floor(w/46)));return c;}
+  if(n<=100)return Math.min(50,Math.max(20,Math.floor(w/18)));
+  return Math.min(100,Math.max(40,Math.floor(w/9)));
+}
+function build(){
+  const big=n<=31,c=cols();
+  for(const id of['aL','aB']){
+    const el=$(id);
+    el.className='arr '+(big?'big':'small');
+    el.style.gridTemplateColumns=`repeat(${c},minmax(0,1fr))`;
+    el.innerHTML=a.map((v,i)=>`<div class="c${v===s?' tgt':''}" data-i="${i}" title="a[${i}] = ${v}">${v}<em>a[${i}]</em></div>`).join('');
+  }
+}
+function reset(){
+  stop();
+  L={i:0,k:0,done:false,found:-1};
+  B={i:0,j:n-1,m:-1,k:0,done:false,found:-1};
+  build();paint();
+  $('kL').textContent=0;$('kB').textContent=0;
+  $('sayL').innerHTML='端から順に一つずつ調べる';
+  $('sayB').innerHTML=`i = 0, j = ${n-1}　真ん中と比べて、探す範囲を半分にする`;
+  $('res').innerHTML=`探索値 <span class="k">${s}</span> を n = ${n} 個の中から探す。どっちが先に終わると思う？`;
+  $('go').textContent='スタート';
+}
+function cellsOf(id){return $(id).children;}
+function paint(){
+  const cl=cellsOf('aL'),cb=cellsOf('aB');
+  for(let x=0;x<n;x++){
+    const l=cl[x],b=cb[x];
+    l.classList.toggle('seen',x<L.i||(L.done&&L.found<0));
+    l.classList.toggle('now',x===L.cur&&!L.done);
+    l.classList.toggle('found',x===L.found);
+    const inR=x>=B.i&&x<=B.j;
+    b.classList.toggle('out',!inR&&x!==B.found&&!(x===B.m&&!B.done));
+    b.classList.toggle('rng',inR);
+    b.classList.toggle('now',x===B.m&&!B.done);
+    b.classList.toggle('found',x===B.found);
+    b.querySelector('.mark')?.remove();
+  }
+  if(n<=31&&!B.done&&B.i<=B.j){
+    const tag=(x,t)=>{if(x>=0&&x<n){const d=document.createElement('span');d.className='mark';d.textContent=t;cb[x].appendChild(d);}};
+    const lbl={};const add=(x,t)=>lbl[x]=(lbl[x]?lbl[x]+' ':'')+t;
+    add(B.i,'i');if(B.m>=0)add(B.m,'m');add(B.j,'j');
+    for(const x in lbl)tag(+x,lbl[x]);
+  }
+}
+function stepL(){
+  if(L.done)return;
+  if(L.i>=n){L.done=true;$('sayL').innerHTML=`最後まで調べたが <b>${s} は存在しない</b>`;return;}
+  L.cur=L.i;L.k++;
+  const v=a[L.i];
+  if(v===s){L.found=L.i;L.done=true;$('sayL').innerHTML=`a[${L.i}] = ${v} <b>== ${s}　→ ${L.i}番目に発見！</b>`;}
+  else{$('sayL').innerHTML=`a[${L.i}] = ${v} ≠ ${s}　→ 次へ`;L.i++;if(L.i>=n){L.done=true;$('sayL').innerHTML+=`　<b>最後まで見つからなかった</b>`;}}
+  $('kL').textContent=L.k;
+}
+function stepB(){
+  if(B.done)return;
+  if(B.i>B.j){B.done=true;$('sayB').innerHTML=`i > j になったので終了　<b>${s} は存在しない</b>`;return;}
+  B.m=Math.floor((B.i+B.j)/2);B.k++;
+  const v=a[B.m],h=`i=${B.i}, j=${B.j}, m=${B.m}：a[${B.m}] = ${v}`;
+  paint();
+  if(v===s){B.found=B.m;B.done=true;$('sayB').innerHTML=`${h} <b>== ${s}　→ ${B.m}番目に発見！</b>`;}
+  else if(v>s){$('sayB').innerHTML=`${h} > ${s}　→ 左半分へ（j = m − 1 = ${B.m-1}）`;B.j=B.m-1;}
+  else{$('sayB').innerHTML=`${h} < ${s}　→ 右半分へ（i = m + 1 = ${B.m+1}）`;B.i=B.m+1;}
+  if(!B.done&&B.i>B.j){B.done=true;$('sayB').innerHTML+=`　<b>i > j で終了：存在しない</b>`;}
+  $('kB').textContent=B.k;
+}
+function tick(){
+  stepL();stepB();
+  paint();
+  if(B.done&&!L.done&&!B.shown){B.shown=true;$('res').innerHTML=`<span>二分探索が <span class="k">${B.k}</span> 回の比較で先にゴール！</span><span class="note">線形探索はまだ探しています…</span>`;}
+  if(L.done&&B.done){finish();return false;}
+  return true;
+}
+function finish(){
+  stop();
+  const lg=Math.ceil(Math.log2(n+1));
+  const who=L.k<B.k?'線形探索の勝ち！':L.k>B.k?'二分探索の勝ち！':'引き分け！';
+  $('res').innerHTML=`<span>${who}</span><span>線形 <span class="k">${L.k}</span> 回</span><span>二分 <span class="k">${B.k}</span> 回</span><span class="note">n = ${n} のとき、最大で 線形 ${n} 回 ／ 二分 約 ${lg} 回（log₂n）</span>`;
+  $('go').textContent='もう一度';
+}
+function delay(){const v=+$('sp').value;return Math.round(1600*Math.pow(0.955,v))+15;}
+function loop(){if(tick())timer=setTimeout(loop,delay());}
+function stop(){clearTimeout(timer);timer=null;}
+function toggle(){
+  if(L.done&&B.done){reset();}
+  if(timer){stop();$('go').textContent='再開';}
+  else{$('go').textContent='一時停止';loop();}
+}
+
+$('go').addEventListener('click',toggle);
+$('step').addEventListener('click',()=>{stop();$('go').textContent='再開';if(!(L.done&&B.done))tick();});
+$('rs').addEventListener('click',reset);
+$('n').addEventListener('change',()=>{makeData();pickRandom();reset();});
+$('rnd').addEventListener('click',()=>{pickRandom();reset();});
+$('none').addEventListener('click',()=>{pickMissing();reset();});
+$('s').addEventListener('change',()=>{const v=parseInt($('s').value,10);if(!isNaN(v)){s=v;reset();}});
+for(const id of['aL','aB'])$(id).addEventListener('click',e=>{const c=e.target.closest('.c');if(!c)return;s=a[+c.dataset.i];$('s').value=s;reset();});
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select'))return;
+  if(e.code==='Space'){e.preventDefault();toggle();}
+  else if(e.key==='ArrowRight'){$('step').click();}
+  else if(e.key==='r'||e.key==='R'){reset();}
+});
+let lastC=0;const ro=new ResizeObserver(()=>{const c=cols();if(c!==lastC){lastC=c;for(const id of['aL','aB'])$(id).style.gridTemplateColumns=`repeat(${c},minmax(0,1fr))`;}});
+ro.observe($('aL'));
+
+makeData();s=a[Math.floor(n*0.7)];$('s').value=s;reset();
+}
+</script>
+</body>
+</html>
