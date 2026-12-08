@@ -69,11 +69,15 @@ input[type=range]{width:9em;accent-color:var(--lin);height:44px}
 .keys{font-size:13px;color:var(--mute)}
 @media(max-width:600px){.head{grid-template-columns:minmax(0,1fr) auto}.say{grid-column:1/-1;grid-row:2}.ctrl label{flex:1 1 40%}input[type=range]{width:100%}}
 @media(prefers-reduced-motion:reduce){.c{transition:none}}
+.home-link{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--bin);text-decoration:none;margin-bottom:8px}
+.home-link:hover{text-decoration:underline}
+.home-link:focus-visible{outline:3px solid var(--lin);outline-offset:2px;border-radius:6px}
 </style>
 </head>
 <body>
 <header class="band top">
   <div>
+    <a class="home-link" href="../">🏠 おうちにもどる</a>
     <h1>線形探索 vs 二分探索</h1>
     <p class="sub">同じ昇順の配列から同じ値を探す。1回の比較に同じ時間をかけて、同時にスタート。</p>
   </div>
