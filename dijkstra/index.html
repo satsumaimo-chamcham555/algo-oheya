@@ -119,11 +119,11 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
 
 <main class="band wrap" style="padding-top:0">
   <section class="card" aria-label="地図">
-    <div class="phase">
+    <div class="phase" data-stable>
       <span class="pill wait" id="ph">じゅんび</span>
       <span class="say" id="say">道の上の数字が、その道の長さ。おうちからの距離は、はじめは 0 以外ぜんぶ「∞（まだわからない）」。</span>
     </div>
-    <div class="calc" id="calc"></div>
+    <div class="calc" id="calc" data-stable></div>
     <svg class="map" id="map" viewBox="0 0 1000 620" role="img" aria-label="町の地図"></svg>
     <div class="legend">
       <span style="--k:var(--candC)">候補（仮の距離がわかった）</span>
@@ -207,6 +207,7 @@ def dijkstra(graph, start):
 
 <footer class="foot">アルゴリズムのおへや ・ 3F グラフ</footer>
 
+<script src="../common/stable.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -445,6 +446,8 @@ function reset() {
   $("#calc").innerHTML = "";
   $("#go").textContent = "スタート";
   paint(); showGuess();
+
+  stableText(m => { quiet = true; let g = 0; do { m(); } while (tick() && g++ < 30000); m(); quiet = false; }, () => reset());
 }
 function back() {
   stop();

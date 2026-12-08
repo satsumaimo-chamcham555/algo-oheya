@@ -127,11 +127,11 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
         <div class="word"><span class="lbl">A</span><div class="tiles" id="ta"></div></div>
         <div class="word"><span class="lbl">B</span><div class="tiles" id="tb"></div></div>
       </div>
-      <div class="phase">
+      <div class="phase" data-stable>
         <span class="pill wait" id="ph">じゅんび</span>
         <span class="say" id="say"></span>
       </div>
-      <div class="calc" id="calc"></div>
+      <div class="calc" id="calc" data-stable></div>
       <div class="tblwrap"><table class="dp" id="dp"></table></div>
       <div class="legend">
         <span style="--k:var(--pinkSoft);--b:var(--pink)">同じ文字のとき：両方から1文字へらした答え</span>
@@ -219,6 +219,7 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
 
 <footer class="foot">アルゴリズムのおへや ・ 4F 動的計画法</footer>
 
+<script src="../common/stable.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -383,6 +384,8 @@ function reset() {
   phase("じゅんび", "「なし」の行と列は、どちらかが空っぽなので答えはぜんぶ 0。上の行から、左から右へうめていくよ。", "", "wait");
   $("#go").textContent = "スタート";
   paint(); showGuess();
+
+  stableText(m => { quiet = true; let g = 0; do { m(); } while (tick() && g++ < 30000); m(); quiet = false; }, () => reset());
 }
 function back() {
   stop();

@@ -148,13 +148,13 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
   </div>
 </header>
 
-<div class="banner" id="res" aria-live="polite"></div>
+<div class="banner" id="res" aria-live="polite" data-stable></div>
 
 <main class="band lanes">
   <section class="card lane bub" aria-label="バブルソート">
     <div class="head">
       <div class="tag"><i></i>バブルソート<span class="rank"></span></div>
-      <div class="say">となりどうしをくらべて、大きい方を右へ</div>
+      <div class="say" data-stable>となりどうしをくらべて、大きい方を右へ</div>
       <div class="cnt"><div><span class="k">0</span><small>回比較</small></div><div class="x"><span class="x">0</span><small>回交換</small></div></div>
     </div>
     <div class="bars"></div>
@@ -163,7 +163,7 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
   <section class="card lane sel" aria-label="選択ソート">
     <div class="head">
       <div class="tag"><i></i>選択ソート<span class="rank"></span></div>
-      <div class="say">いちばん小さい数を探して、左はしへ</div>
+      <div class="say" data-stable>いちばん小さい数を探して、左はしへ</div>
       <div class="cnt"><div><span class="k">0</span><small>回比較</small></div><div class="x"><span class="x">0</span><small>回交換</small></div></div>
     </div>
     <div class="bars"></div>
@@ -172,7 +172,7 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
   <section class="card lane ins" aria-label="挿入ソート">
     <div class="head">
       <div class="tag"><i></i>挿入ソート<span class="rank"></span></div>
-      <div class="say">左側のそろった列に、1枚ずつ差しこむ</div>
+      <div class="say" data-stable>左側のそろった列に、1枚ずつ差しこむ</div>
       <div class="cnt"><div><span class="k">0</span><small>回比較</small></div><div class="x"><span class="x">0</span><small>回交換</small></div></div>
     </div>
     <div class="bars"></div>
@@ -244,6 +244,7 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
 
 <footer class="foot">アルゴリズムのおへや ・ 2F 整列</footer>
 
+<script src="../common/stable.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -335,6 +336,8 @@ function reset() {
   });
   $("#go").textContent = "スタート";
   showGuess();
+
+  stableText(m => { quiet = true; let g = 0; do { m(); } while (tick() && g++ < 30000); m(); quiet = false; }, () => reset());
 }
 function nextEv(L) { const r = L.gen.next(); return r.done ? null : r.value; }
 function apply(L, e, notes) {

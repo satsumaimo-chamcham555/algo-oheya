@@ -104,7 +104,7 @@ input[type=range]{width:9em;accent-color:var(--lin);height:44px}
   <section class="lane lin" aria-label="線形探索">
     <div class="head">
       <div class="tag"><i></i>線形探索</div>
-      <div class="say" id="sayL">端から順に一つずつ調べる</div>
+      <div class="say" id="sayL" data-stable>端から順に一つずつ調べる</div>
       <div class="cnt"><span id="kL">0</span><small>回比較</small></div>
     </div>
     <div class="arr" id="aL"></div>
@@ -112,7 +112,7 @@ input[type=range]{width:9em;accent-color:var(--lin);height:44px}
   <section class="lane bin" aria-label="二分探索">
     <div class="head">
       <div class="tag"><i></i>二分探索</div>
-      <div class="say" id="sayB">真ん中と比べて、探す範囲を半分にする</div>
+      <div class="say" id="sayB" data-stable>真ん中と比べて、探す範囲を半分にする</div>
       <div class="cnt"><span id="kB">0</span><small>回比較</small></div>
     </div>
     <div class="arr" id="aB"></div>
@@ -126,6 +126,7 @@ input[type=range]{width:9em;accent-color:var(--lin);height:44px}
 </main>
 <div class="res" id="res" aria-live="polite">どっちが先に見つけると思う？ 予想してからスタート！</div>
 
+<script src="../common/stable.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -168,6 +169,8 @@ function reset(){
   $('sayB').innerHTML=`i = 0, j = ${n-1}　真ん中と比べて、探す範囲を半分にする`;
   $('res').innerHTML=`探索値 <span class="k">${s}</span> を n = ${n} 個の中から探す。どっちが先に終わると思う？`;
   $('go').textContent='スタート';
+
+  stableText(m => { quiet = true; let g = 0; do { m(); } while (tick() && g++ < 30000); m(); quiet = false; }, () => reset());
 }
 function cellsOf(id){return $(id).children;}
 function paint(){

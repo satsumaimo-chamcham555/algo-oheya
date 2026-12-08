@@ -123,11 +123,11 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
 <main class="band wrap" style="padding-top:0">
   <section class="card" aria-label="ロッカー">
     <div class="stagebar"><span id="st1">① ロッカーにしまう</span><span id="st2">② 探す</span></div>
-    <div class="phase">
+    <div class="phase" data-stable>
       <span class="pill wait" id="ph">じゅんび</span>
       <span class="say" id="say"></span>
     </div>
-    <div class="calc" id="calc"></div>
+    <div class="calc" id="calc" data-stable></div>
     <div class="lockers" id="pts"></div>
     <div class="lockers" id="lockers"></div>
     <div class="legend">
@@ -218,6 +218,7 @@ def search(x):
 
 <footer class="foot">アルゴリズムのおへや ・ 1F 探索</footer>
 
+<script src="../common/stable.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -414,6 +415,8 @@ function reset(m = "all") {
   $("#go").textContent = "スタート";
   paint();
   showGuess();
+
+  stableText(m => { quiet = true; let g = 0; do { m(); } while (tick() && g++ < 30000); m(); quiet = false; }, () => reset(mode));
 }
 function back() {
   stop();
