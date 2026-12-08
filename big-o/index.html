@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>計算量くらべ ― アルゴリズムのおへや</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+:root{--c1:#2fb38a;--clog:#2f8fc9;--cn:#ff6fa3;--cnl:light-dark(#a8326e,#f29bc6);--cn2:#f08a24;--c2n:light-dark(#7a5bd0,#c3a8f5);--grid:light-dark(#f1dde5,#4a2a3a)}
+.algo{display:inline-flex;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:3px;gap:3px}
+.algo button{border:0;min-height:38px;background:transparent}
+.algo button[aria-pressed=true]{background:var(--berry);color:#fff}
+.nbox{display:flex;align-items:center;gap:10px}
+.nbox b{font:700 clamp(30px,3.4vw,42px)/1 var(--num);color:var(--pink);min-width:3.2em;text-align:right}
+#nr{width:min(22em,60vw)}
+
+.wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start;padding-top:0}
+svg.chart{display:block;width:100%;height:auto;overflow:visible}
+.axis{stroke:var(--mute);stroke-width:2}
+.gl{stroke:var(--grid);stroke-width:1.5}
+.tk{font:500 22px var(--num);fill:var(--mute)}
+.ttl{font:700 22px var(--font);fill:var(--mute)}
+.curve{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.lbl{font:700 24px var(--num);paint-order:stroke;stroke:var(--panel);stroke-width:6px}
+.clip{font:700 14px var(--font)}
+
+/* 表 */
+table.big{width:100%;border-collapse:separate;border-spacing:0 5px;font-size:15px}
+.big th{font-size:12px;color:var(--mute);text-align:left;font-weight:700;padding:0 8px}
+.big td{padding:8px;background:var(--off);vertical-align:middle}
+.big td:first-child{border-radius:12px 0 0 12px;border-left:6px solid var(--k)}
+.big td:last-child{border-radius:0 12px 12px 0}
+.big .o{font:700 18px var(--num);color:var(--k);white-space:nowrap}
+.big .cnt{font:700 17px var(--num);text-align:right;white-space:nowrap}
+.big .tm{font-weight:700;white-space:nowrap}
+.big .tm.slow{color:var(--berry)}
+.big .ex{font-size:12px;color:var(--mute)}
+.big .ex a{color:inherit}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+
+/* 実際に数える */
+.real{display:grid;gap:6px}
+.rrow{display:grid;grid-template-columns:11em minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:14px}
+.rrow a{color:var(--ink);text-decoration:none;font-weight:700}
+.rrow a:hover{text-decoration:underline}
+.rrow a small{display:block;font-weight:500;color:var(--mute);font-size:11px}
+.bar{height:22px;border-radius:999px;background:var(--off);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;background:var(--k);min-width:3px;transition:width .3s}
+.rrow .v{font:700 16px var(--num);text-align:right}
+.rhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin-bottom:10px}
+.rhead h2{margin:0}
+
+.banner .k{font:700 1.4em/1 var(--num)}
+.banner .note2{font-weight:500;font-size:16px;opacity:.9}
+.guess{display:flex;flex-wrap:wrap;gap:8px}
+.guess button{background:transparent;color:#fff;border-color:rgba(255,255,255,.6);min-height:38px;font-size:16px}
+.guess button[aria-pressed=true]{background:#fff;color:var(--berry);border-color:#fff}
+
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:760px){.how{grid-template-columns:1fr}}
+.how h3{margin:0 0 8px;font-size:20px;font-weight:900}
+.how p{margin:0 0 10px;font-size:15px}
+table.sum{width:100%;border-collapse:collapse;font-size:14px}
+.sum th,.sum td{padding:7px 10px;border-bottom:2px solid var(--line);text-align:left}
+.sum th{font-size:12px;color:var(--mute)}
+.sum td:nth-child(2){font-family:var(--num);font-weight:700;white-space:nowrap}
+.sum td:nth-child(3){color:var(--mute);font-size:13px}
+.sum a{color:var(--berry);font-weight:700}
+@media(max-width:960px){.wrap{grid-template-columns:1fr}.rrow{grid-template-columns:8.5em minmax(0,1fr) 6.5em}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div>
+    <a class="home-link" href="../">🏠 おうちにもどる</a>
+    <h1>計算量くらべ</h1>
+    <p class="sub">データの数 n がふえたとき、回数がどんなふうにふえるか。ここまでのおへやで見てきたアルゴリズムを、ならべてくらべてみよう。</p>
+  </div>
+  <div class="ctrl">
+    <label for="nr">データの数 n
+      <span class="nbox"><input id="nr" type="range" min="0" max="100" step="any" value="50"><b id="nv">45</b></span>
+    </label>
+    <button id="play" class="btn-main" type="button">n をのばす ▶</button>
+    <label>グラフの目もり
+      <span class="algo" role="group" aria-label="グラフの目もり">
+        <button type="button" data-y="lin" aria-pressed="true">ふつう</button>
+        <button type="button" data-y="log" aria-pressed="false">10倍ずつ</button>
+      </span>
+    </label>
+  </div>
+</header>
+
+<main class="band wrap">
+  <section class="card" aria-label="グラフ">
+    <svg class="chart" id="chart" viewBox="0 0 1000 620" role="img" aria-label="計算量のグラフ"></svg>
+    <p class="note" id="chartNote"></p>
+  </section>
+  <section class="card" aria-label="回数と時間の表">
+    <table class="big">
+      <thead><tr><th>増え方</th><th style="text-align:right">回数</th><th>かかる時間</th></tr></thead>
+      <tbody id="tbl"></tbody>
+    </table>
+    <p class="note">かかる時間は、コンピュータが <b>1秒に1億回</b> 計算できるとしたときのめやす。</p>
+  </section>
+</main>
+
+<div class="banner" id="res" aria-live="polite"></div>
+
+<section class="band" aria-labelledby="realTitle">
+  <div class="card">
+    <div class="rhead">
+      <h2 id="realTitle">n = <span id="rn">32</span> で、実際に数えてみた</h2>
+      <button id="again" type="button">数をまぜて、もう一度数える</button>
+    </div>
+    <div class="real" id="real"></div>
+    <p class="note">ランダムな数で、ほんとうにアルゴリズムを動かして、くらべた（のぞいた）回数を数えたよ。棒の長さは、そのままの比率。名前を押すと、そのおへやに行けるよ。</p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="howTitle">
+  <h2 id="howTitle">しくみをのぞいてみよう</h2>
+  <div class="how">
+    <article class="card">
+      <h3>計算量ってなに？</h3>
+      <p>データの数 n がふえたとき、<b>回数（時間）がどのくらいのペースでふえるか</b>をあらわしたもの。</p>
+      <p>「O(n²)」は「オー・エヌにじょう」と読んで、「だいたい n² に比例してふえる」という意味。こまかい数（2倍とか +3 とか）は気にしない。</p>
+      <p>n が小さいうちはどれも一瞬。でも n が大きくなると、<b>ふえ方のちがいが、ものすごい差</b>になるよ。</p>
+    </article>
+    <article class="card">
+      <h3>ふえ方のイメージ</h3>
+      <p><b style="color:var(--c1)">1</b>：n がいくつでも同じ（ハッシュ法でだいたい一発）</p>
+      <p><b style="color:var(--clog)">log₂n</b>：n が2倍になっても、1回ふえるだけ（二分探索）</p>
+      <p><b style="color:var(--cn)">n</b>：n が2倍なら、回数も2倍（線形探索）</p>
+      <p><b style="color:var(--cnl)">n log₂n</b>：n よりちょっと多いくらい（マージソート）</p>
+      <p><b style="color:var(--cn2)">n²</b>：n が10倍なら、回数は100倍（バブルソート）</p>
+      <p><b style="color:var(--c2n)">2ⁿ</b>：n が1ふえるだけで2倍（ぜんぶの組み合わせをためす）</p>
+    </article>
+    <article class="card" style="grid-column:1/-1">
+      <h3>おへやのまとめ</h3>
+      <table class="sum">
+        <thead><tr><th>おへや</th><th>計算量</th><th>ひとこと</th></tr></thead>
+        <tbody>
+          <tr><td><a href="../linear-binary/">線形探索 vs 二分探索</a></td><td>O(n) ／ O(log n)</td><td>二分探索は、そろった列なら一気に半分</td></tr>
+          <tr><td><a href="../bst/">二分探索木</a></td><td>O(log n) 〜 O(n)</td><td>木がかたむくと、線形探索と同じに</td></tr>
+          <tr><td><a href="../hash/">ハッシュ法</a></td><td>だいたい O(1)</td><td>ぶつかりが多いと遅くなる</td></tr>
+          <tr><td><a href="../basic-sort/">バブル・選択・挿入ソート</a></td><td>O(n²)</td><td>挿入ソートは、ほぼそろっていれば O(n)</td></tr>
+          <tr><td><a href="../merge-sort/">マージソート</a></td><td>O(n log n)</td><td>いつでも安定して速い</td></tr>
+          <tr><td><a href="../quick-sort/">クイックソート</a></td><td>O(n log n) 〜 O(n²)</td><td>基準のえらび方しだい</td></tr>
+          <tr><td><a href="../heap-sort/">ヒープソート</a></td><td>O(n log n)</td><td>いじわるな並びでも遅くならない</td></tr>
+          <tr><td><a href="../bfs-dfs/">幅優先・深さ優先探索</a></td><td>O(マスの数 ＋ つながりの数)</td><td>どのマスも1回ずつ調べる</td></tr>
+          <tr><td><a href="../dijkstra/">ダイクストラ法</a></td><td>O(E log V)（ヒープを使うと）</td><td>V＝場所の数、E＝道の数</td></tr>
+          <tr><td><a href="../mst/">最小全域木</a></td><td>O(E log E)</td><td>クラスカル法は、道を並べかえるのがいちばん重い</td></tr>
+          <tr><td><a href="../knapsack/">ナップサック問題</a></td><td>O(n × W)</td><td>ぜんぶためすと O(2ⁿ)</td></tr>
+          <tr><td><a href="../lcs/">最長共通部分列</a></td><td>O(m × n)</td><td>ぜんぶためすと O(2ᵐ)</td></tr>
+          <tr><td><a href="../kmp/">KMP法</a></td><td>O(n ＋ m)</td><td>力まかせは O(n × m)</td></tr>
+          <tr><td><a href="../union-find/">Union-Find</a></td><td>ほぼ O(1)</td><td>2つのくふうを合わせたとき</td></tr>
+        </tbody>
+      </table>
+    </article>
+  </div>
+</section>
+
+<footer class="foot">アルゴリズムのおへや ・ 屋根裏 おまけ</footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const L2 = x => Math.log2(Math.max(x, 1));
+const F = [
+  { id: "1",   o: "O(1)",       k: "var(--c1)",   f: n => 1,            ex: [["ハッシュ法", "hash"]] },
+  { id: "log", o: "O(log n)",   k: "var(--clog)", f: n => Math.max(1, L2(n)), ex: [["二分探索", "linear-binary"], ["二分探索木", "bst"]] },
+  { id: "n",   o: "O(n)",       k: "var(--cn)",   f: n => n,            ex: [["線形探索", "linear-binary"], ["KMP法", "kmp"]] },
+  { id: "nl",  o: "O(n log n)", k: "var(--cnl)",  f: n => n * Math.max(1, L2(n)), ex: [["マージ", "merge-sort"], ["ヒープ", "heap-sort"], ["クイック", "quick-sort"]] },
+  { id: "n2",  o: "O(n²)",      k: "var(--cn2)",  f: n => n * n,        ex: [["バブル・選択・挿入", "basic-sort"]] },
+  { id: "2n",  o: "O(2ⁿ)",      k: "var(--c2n)",  f: n => 2 ** n,       ex: [["ぜんぶの組み合わせ", "knapsack"]] },
+];
+let logStep = 1, n = 32, ymode = "lin", playing = false, raf = 0, seed = 41;
+const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const nFromV = v => Math.max(2, Math.round(2 * Math.pow(500, v / 100)));
+
+/* ---------- 数の見せ方 ---------- */
+function fmtCount(x) {
+  if (x < 1e4) return Math.round(x).toLocaleString();
+  if (x < 1e8) return (x / 1e4).toFixed(x < 1e5 ? 1 : 0) + "万";
+  if (x < 1e12) return (x / 1e8).toFixed(x < 1e9 ? 1 : 0) + "億";
+  if (x < 1e16) return (x / 1e12).toFixed(x < 1e13 ? 1 : 0) + "兆";
+  const e = Math.floor(Math.log10(x));
+  return `${(x / 10 ** e).toFixed(1)}×10^${e}`;
+}
+function fmtTime(ops) {
+  const s = ops / 1e8;
+  if (s < 1e-3) return ["一瞬", false];
+  if (s < 1) return [`${(s * 1000).toFixed(0)} ミリ秒`, false];
+  if (s < 60) return [`${s.toFixed(1)} 秒`, s > 3];
+  if (s < 3600) return [`${(s / 60).toFixed(1)} 分`, true];
+  if (s < 86400) return [`${(s / 3600).toFixed(1)} 時間`, true];
+  if (s < 3.15e7) return [`${(s / 86400).toFixed(1)} 日`, true];
+  const y = s / 3.15e7;
+  if (y < 1.38e10) return [`${fmtCount(y)} 年`, true];
+  return ["宇宙の年齢（138億年）より長い！", true];
+}
+
+/* ---------- グラフ ---------- */
+function chart() {
+  const W = 1000, H = 620, ml = 120, mr = 250, mt = 40, mb = 80, pw = W - ml - mr, ph = H - mt - mb;
+  const ymax = ymode === "lin" ? Math.max(n * n, 4) * 1.04 : Math.max(n * n * 100, 1000);
+  const X = x => ml + (x - 1) / Math.max(n - 1, 1) * pw;
+  const Y = y => ymode === "lin" ? mt + ph - Math.min(y, ymax) / ymax * ph : mt + ph - Math.log10(Math.max(Math.min(y, ymax), 1)) / Math.log10(ymax) * ph;
+  let s = "";
+  // 目もり
+  if (ymode === "lin") {
+    const raw = ymax / 4, p10 = 10 ** Math.floor(Math.log10(raw)), m = raw / p10;
+    const step = (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p10;
+    for (let v = 0; v <= ymax; v += step) { const y = Y(v); s += `<line class="gl" x1="${ml}" x2="${ml + pw}" y1="${y}" y2="${y}"/><text class="tk" x="${ml - 12}" y="${y + 8}" text-anchor="end">${fmtCount(v)}</text>`; }
+  } else {
+    const top = Math.log10(ymax), step = top > 12 ? 3 : top > 6 ? 2 : 1;
+    for (let e = 0; e <= top; e += step) { const y = Y(10 ** e); s += `<line class="gl" x1="${ml}" x2="${ml + pw}" y1="${y}" y2="${y}"/><text class="tk" x="${ml - 12}" y="${y + 8}" text-anchor="end">${fmtCount(10 ** e)}</text>`; }
+    logStep = step;
+  }
+  for (let k = 0; k <= 4; k++) { const v = Math.round(1 + (n - 1) * k / 4), x = X(v); s += `<text class="tk" x="${x}" y="${mt + ph + 32}" text-anchor="middle">${v}</text>`; }
+  s += `<line class="axis" x1="${ml}" y1="${mt + ph}" x2="${ml + pw}" y2="${mt + ph}"/><line class="axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt + ph}"/>`;
+  s += `<text class="ttl" x="${ml + pw / 2}" y="${H - 8}" text-anchor="middle">データの数 n →</text><text class="ttl" x="${ml}" y="${mt - 12}">↑ 回数</text>`;
+  // 線
+  const labels = [];
+  for (const g of F) {
+    let d = "", clipped = false, lastX = ml, lastY = 0;
+    const N = 160;
+    for (let i = 0; i <= N; i++) {
+      const x = 1 + (n - 1) * i / N, v = g.f(x);
+      if (v > ymax) { clipped = true; const y = Y(ymax); d += (d ? "L" : "M") + X(x).toFixed(1) + " " + y.toFixed(1); lastX = X(x); lastY = y; break; }
+      const px = X(x), py = Y(v);
+      d += (d ? "L" : "M") + px.toFixed(1) + " " + py.toFixed(1);
+      lastX = px; lastY = py;
+    }
+    s += `<path class="curve" d="${d}" stroke="${g.k}"/>`;
+    labels.push({ g, x: clipped ? lastX : ml + pw, y: lastY, clipped });
+  }
+  // ラベル（重ならないように、上から順にずらす）
+  labels.sort((a, b) => a.y - b.y);
+  let prev = -1e9;
+  for (const l of labels) {
+    const y = Math.max(l.y, prev + 30); prev = y;
+    const v = l.g.f(n);
+    if (l.clipped) s += `<text class="lbl" x="${Math.min(l.x + 10, ml + pw - 4)}" y="${Math.max(y, mt + 20)}" fill="${l.g.k}">${l.g.o} ↑ はみ出した！</text>`;
+    else s += `<text class="lbl" x="${ml + pw + 12}" y="${y + 8}" fill="${l.g.k}">${l.g.o} ${fmtCount(v)}</text>`;
+  }
+  $("#chart").innerHTML = s;
+  const big = F.find(g => g.id === "2n").f(n) > ymax;
+  $("#chartNote").textContent = ymode === "lin"
+    ? `「ふつう」の目もりだと、n² がいちばん上。n log n・n・log n・1 は、下の方にくっついて見えるね。${big ? "2ⁿ はとっくに上にはみ出している！" : ""}`
+    : `「10倍ずつ」の目もりだと、横線を1本上がるごとに${logStep === 1 ? "10" : logStep === 2 ? "100" : "1000"}倍。小さい回数のちがいも見えるし、それぞれの線の「形」のちがいもわかるよ。`;
+}
+
+/* ---------- 表 ---------- */
+function table() {
+  $("#tbl").innerHTML = F.map(g => {
+    const v = g.f(n), [t, slow] = fmtTime(v);
+    return `<tr style="--k:${g.k}"><td><div class="o">${g.o}</div><div class="ex">${g.ex.map(([a, h]) => `<a href="../${h}/">${a}</a>`).join("・")}</div></td>` +
+      `<td class="cnt">${fmtCount(v).replace(/\^(\d+)/, "<sup>$1</sup>")}</td><td class="tm${slow ? " slow" : ""}">${t}</td></tr>`;
+  }).join("");
+}
+
+/* ---------- 実際に数える ---------- */
+function data(k) { const a = []; for (let i = 0; i < k; i++) a.push(Math.floor(rand() * 1e6)); return a; }
+const C = {
+  linear(a) { const t = a[Math.floor(rand() * a.length)]; let c = 0; for (const x of a) { c++; if (x === t) break; } return c; },
+  binary(a) { const s = a.slice().sort((x, y) => x - y), t = s[Math.floor(rand() * s.length)]; let lo = 0, hi = s.length - 1, c = 0; while (lo <= hi) { const m = (lo + hi) >> 1; c++; if (s[m] === t) break; if (s[m] < t) lo = m + 1; else hi = m - 1; } return c; },
+  hash(a) { const M = a.length * 2, tb = new Array(M).fill(null); for (const x of a) { let i = x % M; while (tb[i] !== null) i = (i + 1) % M; tb[i] = x; } let c = 0; const T = 20; for (let q = 0; q < T; q++) { const t = a[Math.floor(rand() * a.length)]; let i = t % M; for (;;) { c++; if (tb[i] === t) break; i = (i + 1) % M; } } return Math.round(c / T * 10) / 10; },
+  bubble(a0) { const a = a0.slice(); let c = 0; for (let e = a.length - 1; e > 0; e--) { let sw = false; for (let j = 0; j < e; j++) { c++; if (a[j] > a[j + 1]) { [a[j], a[j + 1]] = [a[j + 1], a[j]]; sw = true; } } if (!sw) break; } return c; },
+  selection(a) { const k = a.length; return k * (k - 1) / 2; },
+  insertion(a0) { const a = a0.slice(); let c = 0; for (let i = 1; i < a.length; i++) { let j = i; while (j > 0) { c++; if (a[j - 1] > a[j]) { [a[j - 1], a[j]] = [a[j], a[j - 1]]; j--; } else break; } } return c; },
+  merge(a) { let c = 0; (function ms(x) { if (x.length <= 1) return x; const m = x.length >> 1, L = ms(x.slice(0, m)), R = ms(x.slice(m)), r = []; let i = 0, j = 0; while (i < L.length && j < R.length) { c++; r.push(L[i] <= R[j] ? L[i++] : R[j++]); } return r.concat(L.slice(i), R.slice(j)); })(a); return c; },
+  heap(a0) { const a = a0.slice(), k = a.length; let c = 0; const sift = (i, size) => { for (;;) { const l = 2 * i + 1, r = l + 1; if (l >= size) return; let b = l; if (r < size) { c++; if (a[r] > a[l]) b = r; } c++; if (a[b] <= a[i]) return; [a[i], a[b]] = [a[b], a[i]]; i = b; } }; for (let s = (k >> 1) - 1; s >= 0; s--) sift(s, k); for (let e = k - 1; e > 0; e--) { [a[0], a[e]] = [a[e], a[0]]; sift(0, e); } return c; },
+  quick(a0, sorted) { const a = sorted ? a0.slice().sort((x, y) => x - y) : a0.slice(); let c = 0; const st = [[0, a.length - 1]]; while (st.length) { const [lo, hi] = st.pop(); if (lo >= hi) continue; const pv = a[hi]; let i = lo; for (let j = lo; j < hi; j++) { c++; if (a[j] < pv) { [a[i], a[j]] = [a[j], a[i]]; i++; } } [a[i], a[hi]] = [a[hi], a[i]]; st.push([i + 1, hi], [lo, i - 1]); } return c; },
+};
+function real() {
+  const a = data(n);
+  const rows = [
+    ["ハッシュ法", "のぞいた回数（平均）", "hash", "var(--c1)", C.hash(a)],
+    ["二分探索", "", "linear-binary", "var(--clog)", C.binary(a)],
+    ["線形探索", "", "linear-binary", "var(--cn)", C.linear(a)],
+    ["マージソート", "", "merge-sort", "var(--cnl)", C.merge(a)],
+    ["ヒープソート", "", "heap-sort", "var(--cnl)", C.heap(a)],
+    ["クイックソート", "バラバラな列", "quick-sort", "var(--cnl)", C.quick(a, false)],
+    ["挿入ソート", "", "basic-sort", "var(--cn2)", C.insertion(a)],
+    ["バブルソート", "", "basic-sort", "var(--cn2)", C.bubble(a)],
+    ["選択ソート", "", "basic-sort", "var(--cn2)", C.selection(a)],
+    ["クイックソート", "そろった列・右はし基準", "quick-sort", "var(--cn2)", C.quick(a, true)],
+  ];
+  const max = Math.max(...rows.map(r => r[4]));
+  $("#real").innerHTML = rows.map(([nm, sub, h, k, v]) =>
+    `<div class="rrow" style="--k:${k}"><a href="../${h}/">${nm}${sub ? `<small>${sub}</small>` : ""}</a><div class="bar"><i style="width:${v / max * 100}%"></i></div><span class="v">${v.toLocaleString()} 回</span></div>`).join("");
+  $("#rn").textContent = n;
+}
+
+/* ---------- クイズ ---------- */
+const QUIZ = [
+  { q: "n が 10倍になると、O(n²) の回数は何倍？", a: ["10倍", "100倍", "1000倍"], ok: 1, why: "n² なので、10 × 10 ＝ 100倍。n＝100 → 1,000 にすると、1万回 → 100万回！" },
+  { q: "n が 2倍になると、二分探索（O(log n)）の回数は？", a: ["1回ふえるだけ", "2倍になる", "4倍になる"], ok: 0, why: "1回くらべるごとに半分になるので、n が2倍でも、最初に1回くらべれば元の大きさにもどる。" },
+  { q: "n が 1 ふえると、O(2ⁿ)（ぜんぶの組み合わせ）の回数は？", a: ["1回ふえる", "2倍になる", "n倍になる"], ok: 1, why: "品物が1つふえるたびに「入れる・入れない」の2通りがかけ算されるので、2倍。n＝100 だと宇宙の年齢でも終わらない！" },
+  { q: "n＝1000 のとき、マージソート（n log n）とバブルソート（n²）の回数は、だいたい何倍ちがう？", a: ["2倍くらい", "10倍くらい", "100倍くらい"], ok: 2, why: "n log₂n ≒ 1000 × 10 ＝ 1万、n² ＝ 100万。だいたい100倍！ n がもっと大きいと、差はもっと開くよ。" },
+];
+let qi = 0, picked = null;
+function quiz() {
+  const Q = QUIZ[qi];
+  if (picked === null) {
+    $("#res").innerHTML = `<span>クイズ ${qi + 1} / ${QUIZ.length}：${Q.q}</span><span class="guess">` + Q.a.map((t, i) => `<button type="button" data-q="${i}">${t}</button>`).join("") + `</span>`;
+  } else {
+    const hit = picked === Q.ok;
+    $("#res").innerHTML = `<span>${hit ? "あたり！ 🎉" : `ざんねん…正解は「${Q.a[Q.ok]}」`}</span><span class="note2">${Q.why}</span>` +
+      `<span class="guess"><button type="button" data-next>${qi + 1 < QUIZ.length ? "次の問題 →" : "はじめから"}</button></span>`;
+  }
+}
+
+/* ---------- 動かす ---------- */
+let realTimer;
+function update(full = true) {
+  n = nFromV(+$("#nr").value);
+  $("#nv").textContent = n;
+  chart(); table();
+  clearTimeout(realTimer);
+  realTimer = setTimeout(real, full ? 0 : 120);
+}
+function play() {
+  if (playing) { playing = false; cancelAnimationFrame(raf); $("#play").textContent = "n をのばす ▶"; return; }
+  playing = true; $("#play").textContent = "とめる ⏸";
+  if (+$("#nr").value >= 100) $("#nr").value = 0;
+  let last = performance.now();
+  const stepF = t => {
+    if (!playing) return;
+    const v = Math.min(100, +$("#nr").value + (t - last) / 80);
+    last = t;
+    $("#nr").value = v; update(false);
+    if (v >= 100) { playing = false; $("#play").textContent = "n をのばす ▶"; return; }
+    raf = requestAnimationFrame(stepF);
+  };
+  raf = requestAnimationFrame(stepF);
+}
+
+$("#nr").addEventListener("input", () => update(false));
+$("#play").addEventListener("click", play);
+$("#again").addEventListener("click", real);
+document.querySelectorAll("[data-y]").forEach(b => b.addEventListener("click", () => {
+  ymode = b.dataset.y;
+  document.querySelectorAll("[data-y]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  chart();
+}));
+$("#res").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.next !== undefined) { qi = (qi + 1) % QUIZ.length; picked = null; }
+  else picked = +b.dataset.q;
+  quiz();
+});
+
+update(); quiz();
+}
+</script>
+</body>
+</html>
