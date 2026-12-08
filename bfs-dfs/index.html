@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>迷路で見る 幅優先・深さ優先探索 ― アルゴリズムのおへや</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+:root{
+  --wall:light-dark(#e3aec2,#6a3a50);
+  --bfs:var(--pink); --bfsSoft:light-dark(#ffe1ec,#5c2840); --bfsMid:light-dark(#ffbfd5,#7a3456);
+  --dfs:light-dark(#7a5bd0,#c3a8f5); --dfsSoft:light-dark(#ece6fb,#3a2f55); --dfsMid:light-dark(#d4c6f6,#4d3d72);
+  --path:light-dark(#ffc94d,#e0a92a);
+}
+.lanes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding-top:0}
+.lane{--c:var(--bfs);--cs:var(--bfsSoft);--cm:var(--bfsMid)}
+.lane.dfs{--c:var(--dfs);--cs:var(--dfsSoft);--cm:var(--dfsMid)}
+.head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;margin-bottom:8px}
+.tag{font-weight:900;font-size:clamp(20px,2.2vw,26px);display:flex;align-items:center;gap:10px}
+.tag i{width:16px;height:16px;border-radius:50%;background:var(--c)}
+.tag small{font-size:14px;font-weight:700;color:var(--mute)}
+.rank{font:700 14px/1 var(--num);background:var(--c);color:#fff;border-radius:999px;padding:5px 10px}
+.rank:empty{display:none}
+.cnt{display:flex;gap:18px;line-height:1;white-space:nowrap;flex-basis:100%}
+.cnt span{font:700 clamp(28px,3.2vw,40px)/1 var(--num);color:var(--c);font-variant-numeric:tabular-nums}
+.cnt small{font-size:13px;color:var(--mute);margin-left:3px}
+.say{color:var(--mute);font-size:15px;min-height:3em;margin:0 0 10px}
+.say b{color:var(--ink)}
+
+/* 迷路 */
+.maze{display:grid;gap:2px;user-select:none;touch-action:manipulation}
+.c{aspect-ratio:1;border-radius:22%;background:var(--panel);border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;
+  font:600 clamp(8px,.9vw,12px)/1 var(--num);color:var(--ink);cursor:pointer;transition:background .15s,transform .15s}
+.c.w{background:var(--wall);border-color:transparent}
+.c.went{background:var(--cs)}
+.c.inl{background:var(--panel);border:2.5px dashed var(--c)}
+.c.next{border-style:solid;border-width:3px}
+.c.new{background:var(--cm);border:2.5px solid var(--c);animation:pop .3s ease-out}
+.c.cur{background:var(--c);color:#fff;border-color:var(--c);transform:scale(1.15);z-index:1}
+.c.path{background:var(--path);border-color:var(--path);color:var(--ink)}
+.c.st,.c.gl{font-size:clamp(11px,1.4vw,18px)}
+.c.st{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.c.gl{background:var(--panel);border:2.5px solid var(--path)}
+.c.gl.cur,.c.gl.path{background:var(--path)}
+.maze.small .c{font-size:0}
+.maze.small .c.st,.maze.small .c.gl{font-size:clamp(8px,1vw,13px)}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+.listbox{margin-top:12px;font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.listbox b{font:700 20px/1 var(--num);color:var(--c)}
+.stackviz{display:flex;gap:3px;flex-wrap:wrap;align-items:center}
+.stackviz i{display:inline-block;width:12px;height:16px;border-radius:4px;background:var(--cm);border:1.5px solid var(--c)}
+.stackviz i.nx{background:var(--c)}
+.stackviz em{font-style:normal;font-size:12px}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin:14px max(3vw,16px) 18px}
+.legend span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;background:var(--k);border:2px var(--bs,solid) var(--b,transparent)}
+.keys{font-size:13px}
+
+.banner .k{font:700 1.4em/1 var(--num)}
+.banner .note{font-weight:500;font-size:16px;opacity:.85}
+.guess{display:flex;flex-wrap:wrap;gap:8px}
+.guess button{background:transparent;color:#fff;border-color:rgba(255,255,255,.6);min-height:38px;font-size:15px}
+.guess button[aria-pressed=true]{background:#fff;color:var(--berry);border-color:#fff}
+
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.how .card.lane{border-top:8px solid var(--c)}
+.how h3{margin:0 0 8px;font-size:20px;font-weight:900}
+.how p,.how ol{margin:0 0 10px;font-size:15px}
+pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+.try{margin:0;padding-left:1.3em}
+.try li{margin:4px 0}
+
+@media(max-width:820px){.lanes{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div>
+    <a class="home-link" href="../">🏠 おうちにもどる</a>
+    <h1>迷路で見る 幅優先・深さ優先探索</h1>
+    <p class="sub">同じ迷路を、2つのやり方で同時に探検。スタート S からいちごの 🍓 をめざそう。</p>
+  </div>
+  <div class="ctrl">
+    <label for="size">迷路の大きさ
+      <select id="size"><option value="11">小さい</option><option value="15" selected>ふつう</option><option value="21">大きい</option></select>
+    </label>
+    <label for="loop">かべ
+      <select id="loop"><option value="0">一本道（分かれ道だけ）</option><option value="0.12" selected>ふつう</option><option value="0.35">少なめ（ひろば）</option></select>
+    </label>
+    <label for="goal">いちごの場所
+      <select id="goal"><option value="corner" selected>右下のすみ</option><option value="mid">まん中あたり</option><option value="rand">どこかランダム</option></select>
+    </label>
+    <button id="newmaze" type="button">新しい迷路</button>
+    <label for="sp">速さ
+      <input id="sp" type="range" min="0" max="100" value="45">
+    </label>
+    <button id="back" type="button">1手戻る</button>
+    <button id="step" type="button">1手進む</button>
+    <button id="go" class="btn-main" type="button">スタート</button>
+    <button id="rs" type="button">リセット</button>
+  </div>
+</header>
+
+<main class="band lanes">
+  <section class="card lane bfs" aria-label="幅優先探索">
+    <div class="head">
+      <div class="tag"><i></i>幅優先探索<small>BFS</small><span class="rank"></span></div>
+      <div class="cnt"><div><span class="k">0</span><small>マス調べた</small></div><div><span class="d">–</span><small>歩の道</small></div></div>
+    </div>
+    <p class="say">近いところから順に、波が広がるように調べる。</p>
+    <div class="maze"></div>
+    <div class="listbox"><span>キュー（先に入れた順に取り出す）</span><b class="len">0</b><span>こ</span><span class="stackviz"></span></div>
+  </section>
+  <section class="card lane dfs" aria-label="深さ優先探索">
+    <div class="head">
+      <div class="tag"><i></i>深さ優先探索<small>DFS</small><span class="rank"></span></div>
+      <div class="cnt"><div><span class="k">0</span><small>マス調べた</small></div><div><span class="d">–</span><small>歩の道</small></div></div>
+    </div>
+    <p class="say">行けるところまでぐんぐん進んで、行き止まりなら戻る。</p>
+    <div class="maze"></div>
+    <div class="listbox"><span>スタック（あとに入れた順に取り出す）</span><b class="len">0</b><span>こ</span><span class="stackviz"></span></div>
+  </section>
+</main>
+
+<div class="legend">
+  <span style="--k:var(--bfs)">いまいるマス</span>
+  <span style="--k:var(--bfsMid);--b:var(--bfs)">いまリストに入れたマス</span>
+  <span style="--k:var(--panel);--b:var(--bfs);--bs:dashed">リストで待っているマス（太い枠＝つぎに取り出す）</span>
+  <span style="--k:var(--bfsSoft)">もう調べたマス（数字＝スタートから何歩）</span>
+  <span style="--k:var(--path)">見つけた道</span>
+  <span class="keys">マスをクリックすると、かべを置いたり消したりできるよ ／ Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
+</div>
+
+<div class="banner" id="res" aria-live="polite"></div>
+
+<section class="band" aria-labelledby="howTitle">
+  <h2 id="howTitle">しくみをのぞいてみよう</h2>
+  <div class="how">
+    <article class="card lane bfs">
+      <h3>幅優先探索 ＝ 行列（キュー）</h3>
+      <p>「つぎに行くマス」のリストを、<b>レジの行列</b>のように使う。先に並んだマスから順番に取り出すので、スタートから <b>1歩のマス → 2歩のマス → 3歩のマス…</b> と、近い順に調べることになる。</p>
+      <p>だから、ゴールを見つけたときの道は、いつも<b>いちばん短い道（最短経路）</b>。</p>
+<pre>from collections import deque
+
+def bfs(start, goal):
+    queue = deque([start])
+    seen = {start}
+    while queue:
+        cur = queue.popleft()      # 先頭から取り出す
+        if cur == goal:
+            return True
+        for nxt in neighbors(cur):
+            if nxt not in seen:
+                seen.add(nxt)
+                queue.append(nxt)  # うしろに並ぶ
+    return False</pre>
+    </article>
+    <article class="card lane dfs">
+      <h3>深さ優先探索 ＝ お皿の山（スタック）</h3>
+      <p>リストを<b>積み重ねたお皿</b>のように使う。いちばん上（最後に置いたマス）から取り出すので、いま来た道の先へ先へと<b>深く</b>進む。行き止まりになったら、山に残っている分かれ道まで戻ってやり直す。</p>
+      <p>運がよければ早く着くけど、見つけた道が最短とは限らない。</p>
+<pre>def dfs(start, goal):
+    stack = [start]
+    seen = {start}
+    while stack:
+        cur = stack.pop()          # いちばん上から取り出す
+        if cur == goal:
+            return True
+        for nxt in neighbors(cur):
+            if nxt not in seen:
+                seen.add(nxt)
+                stack.append(nxt)  # 上に積む
+    return False</pre>
+    </article>
+    <article class="card">
+      <h3>ちがいは1か所だけ</h3>
+      <p>2つのプログラムを見くらべると、ちがうのは <b>「どこから取り出すか」</b>だけ。</p>
+      <p>先頭から（<code>popleft</code>）→ 幅優先<br>うしろから（<code>pop</code>）→ 深さ優先</p>
+      <p>迷路はマスを「点」、となりどうしを「線」でつないだ<b>グラフ</b>として考えられる。地図の乗りかえ案内や、SNSの「友だちの友だち」さがしも、同じ考え方でできているよ。</p>
+    </article>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin:0 0 6px;font-size:20px;font-weight:900">ためしてみよう</h3>
+    <ol class="try">
+      <li>幅優先のマスの数字（スタートから何歩）は、どんなふうに広がっていく？ 池に石を投げたときの波みたい？</li>
+      <li>かべを「一本道」にすると、2つの見つけた道の長さはどうなる？ 「少なめ（ひろば）」ではどう？</li>
+      <li>いちごが「右下のすみ」だと深さ優先が勝ちやすい。「まん中あたり」に置くとどうなる？ なぜだろう？</li>
+      <li>深さ優先の方が先に着いたとき、その道は最短だった？</li>
+      <li>マスをクリックしてかべを足し、ゴールに行けない迷路を作ってみよう。2つともどうなる？</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="foot">アルゴリズムのおへや ・ 3F グラフ</footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+let N = 15, G = [], seed = 5, timer = null, steps = 0, quiet = false, lanes = [], arrive = [], guess = null, finished = false;
+const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const DIRS = [[-1, 0], [0, 1], [1, 0], [0, -1]];  // 上・右・下・左（時計回り）の順に見る
+let S0, GOAL;
+
+/* ---------- 迷路づくり ---------- */
+function makeMaze() {
+  N = +$("#size").value;
+  G = Array.from({ length: N }, () => Array(N).fill(1));
+  const st = [[1, 1]]; G[1][1] = 0;
+  while (st.length) {
+    const [r, c] = st[st.length - 1];
+    const opts = DIRS.map(([dr, dc]) => [r + dr * 2, c + dc * 2, r + dr, c + dc])
+      .filter(([nr, nc]) => nr > 0 && nc > 0 && nr < N - 1 && nc < N - 1 && G[nr][nc] === 1);
+    if (!opts.length) { st.pop(); continue; }
+    const [nr, nc, wr, wc] = opts[Math.floor(rand() * opts.length)];
+    G[wr][wc] = 0; G[nr][nc] = 0; st.push([nr, nc]);
+  }
+  const p = +$("#loop").value;
+  for (let r = 1; r < N - 1; r++) for (let c = 1; c < N - 1; c++) {
+    if (G[r][c] !== 1) continue;
+    const h = G[r][c - 1] === 0 && G[r][c + 1] === 0, v = G[r - 1][c] === 0 && G[r + 1][c] === 0;
+    if ((h !== v) && rand() < p) G[r][c] = 0;
+  }
+  S0 = 1 * N + 1;
+  placeGoal();
+}
+function placeGoal() {
+  const m = $("#goal").value;
+  if (m === "corner") GOAL = (N - 2) * N + (N - 2);
+  else {
+    const open = [];
+    for (let r = 1; r < N - 1; r++) for (let c = 1; c < N - 1; c++) if (!G[r][c] && r * N + c !== S0) open.push([r, c]);
+    if (m === "mid") {
+      const h = (N - 1) / 2;
+      open.sort((a, b) => (Math.abs(a[0] - h) + Math.abs(a[1] - h)) - (Math.abs(b[0] - h) + Math.abs(b[1] - h)));
+      GOAL = open[0][0] * N + open[0][1];
+    } else {
+      const far = open.filter(([r, c]) => r + c > N / 2);
+      const [r, c] = far[Math.floor(rand() * far.length)];
+      GOAL = r * N + c;
+    }
+  }
+}
+
+/* ---------- 探索 ---------- */
+function fresh(key) {
+  const M = N * N;
+  return { key, el: document.querySelector(".lane." + key), list: [S0], seen: new Uint8Array(M).fill(0), went: new Uint8Array(M),
+           depth: new Int16Array(M).fill(-1), parent: new Int32Array(M).fill(-1), k: 0, cur: -1, phase: "pop",
+           done: false, found: false, path: new Set(), newly: [], say: "" };
+}
+function startLane(L) { L.seen[S0] = 1; L.depth[S0] = 0; return L; }
+function stepLane(L) {
+  if (L.done) return;
+  L.newly = [];
+  const bfs = L.key === "bfs";
+  if (L.phase === "pop") {
+    if (!L.list.length) { L.done = true; L.cur = -1; L.say = "<b>リストが空っぽ</b> → 行けるマスはもうない。ゴールには行けない迷路だった…"; return; }
+    L.cur = bfs ? L.list.shift() : L.list.pop();
+    L.went[L.cur] = 1; L.k++;
+    const d = L.depth[L.cur];
+    L.say = `リストの${bfs ? "<b>先頭</b>" : "<b>いちばん上</b>"}から取り出して、そのマスへ（スタートから <b>${d}</b> 歩）`;
+    if (L.cur === GOAL) {
+      L.found = true; L.done = true;
+      for (let x = GOAL; x !== -1; x = L.parent[x]) L.path.add(x);
+      L.say = `🍓 ゴール！ 見つけた道は <b>${d} 歩</b>`;
+      return;
+    }
+    L.phase = "push";
+  } else {
+    const r = Math.floor(L.cur / N), c = L.cur % N, cand = [];
+    for (const [dr, dc] of DIRS) {
+      const id = (r + dr) * N + (c + dc);
+      if (G[r + dr][c + dc] === 0 && !L.seen[id]) cand.push(id);
+    }
+    const order = bfs ? cand : cand.slice().reverse();  // 深さ優先は「上」がいちばん上にくるように逆から積む
+    for (const id of order) { L.seen[id] = 1; L.depth[id] = L.depth[L.cur] + 1; L.parent[id] = L.cur; L.list.push(id); }
+    L.newly = cand;
+    L.say = cand.length
+      ? `まだ行っていないとなりの <b>${cand.length}マス</b> を、リストの${bfs ? "<b>うしろ</b>に並べる" : "<b>上</b>に積む"}`
+      : `行っていないとなりがない → <b>行き止まり！</b> リストの${bfs ? "先頭" : "上"}のマスへ戻る`;
+    L.phase = "pop";
+  }
+}
+
+/* ---------- 画面 ---------- */
+function build() {
+  for (const L of lanes) {
+    const m = L.el.querySelector(".maze");
+    m.style.gridTemplateColumns = `repeat(${N},minmax(0,1fr))`;
+    m.className = "maze" + (N > 15 ? " small" : "");
+    let h = "";
+    for (let i = 0; i < N * N; i++) h += `<div class="c" data-i="${i}"></div>`;
+    m.innerHTML = h;
+  }
+}
+function paint(L) {
+  const cells = L.el.querySelector(".maze").children;
+  const nx = L.list.length && !L.done ? (L.key === "bfs" ? L.list[0] : L.list[L.list.length - 1]) : -1;
+  const newSet = new Set(L.newly);
+  for (let i = 0; i < N * N; i++) {
+    const r = Math.floor(i / N), c = i % N, el = cells[i];
+    let cls = "c", txt = "";
+    if (G[r][c]) cls += " w";
+    else {
+      if (L.path.has(i)) cls += " path";
+      else if (i === L.cur && !L.found && !(L.done)) cls += " cur";
+      else if (newSet.has(i)) cls += " new";
+      else if (L.went[i]) cls += " went";
+      else if (L.seen[i]) cls += " inl";
+      if (i === nx && !L.went[i]) cls += " next";
+      if (L.depth[i] >= 0 && N <= 15) txt = L.depth[i];
+      if (i === S0) { cls += " st"; txt = "S"; }
+      if (i === GOAL) { cls += " gl"; txt = "🍓"; }
+    }
+    el.className = cls;
+    el.textContent = txt;
+  }
+  L.el.querySelector(".k").textContent = L.k;
+  L.el.querySelector(".d").textContent = L.found ? L.depth[GOAL] : "–";
+  L.el.querySelector(".say").innerHTML = L.say;
+  L.el.querySelector(".len").textContent = L.list.length;
+  const show = L.list.slice(-24), more = L.list.length - show.length;
+  const nxPos = L.key === "bfs" ? 0 : show.length - 1;
+  L.el.querySelector(".stackviz").innerHTML = (L.key === "bfs" && L.list.length > 24 ? "" : (more > 0 ? `<em>…</em>` : "")) +
+    (L.key === "bfs" ? L.list.slice(0, 24) : show).map((_, j) => `<i class="${j === nxPos && !L.done ? "nx" : ""}"></i>`).join("") +
+    (L.key === "bfs" && L.list.length > 24 ? "<em>…</em>" : "");
+}
+
+/* ---------- 進め方 ---------- */
+function tick() {
+  if (finished) return false;
+  steps++;
+  for (const L of lanes) {
+    const was = L.done;
+    stepLane(L);
+    if (!was && L.done) {
+      arrive.push(L);
+      L.el.querySelector(".rank").textContent = L.found ? (arrive.filter(x => x.found).length === 1 ? "先に着いた！" : "着いた") : "見つからず";
+      L.atStep = steps;
+      if (arrive.length === 1 && lanes.some(x => !x.done) && L.found)
+        $("#res").innerHTML = `<span>${name(L.key)}が先にゴール！（${L.k}マス調べた）</span><span class="note">もう一方はまだ探検中…</span>`;
+    }
+    if (!quiet) paint(L);
+  }
+  if (lanes.every(L => L.done)) { finish(); return false; }
+  return true;
+}
+const name = k => k === "bfs" ? "幅優先" : "深さ優先";
+function finish() {
+  finished = true; stop();
+  const [b, d] = lanes;
+  if (!b.found) {
+    $("#res").innerHTML = `<span>ゴールへの道がない迷路だったよ</span><span class="note">2つとも、行けるマスをぜんぶ調べてからあきらめた（幅優先 ${b.k}マス・深さ優先 ${d.k}マス）</span>`;
+  } else {
+    const first = b.atStep < d.atStep ? "bfs" : b.atStep > d.atStep ? "dfs" : "tie";
+    let hit = "";
+    if (guess) hit = (guess === first || first === "tie") ? "予想あたり！ 🎉　" : "予想はずれ…！　";
+    const bl = b.depth[GOAL], dl = d.depth[GOAL];
+    const note = bl < dl ? `幅優先の道は最短の ${bl} 歩。深さ優先は ${dl - bl} 歩遠回り` : `今回は2つとも同じ ${bl} 歩の道（最短）`;
+    $("#res").innerHTML = `<span>${hit}${first === "tie" ? "同時にゴール！" : name(first) + "が先にゴール！"}</span>` +
+      `<span>幅優先 <span class="k">${b.k}</span> マス</span><span>深さ優先 <span class="k">${d.k}</span> マス</span><span class="note">${note}</span>`;
+  }
+  $("#go").textContent = "もう一度";
+}
+function showGuess() {
+  $("#res").innerHTML = `<span>先にいちごに着くのはどっち？</span><span class="guess">` +
+    [["bfs", "幅優先"], ["dfs", "深さ優先"]].map(([g, v]) => `<button type="button" data-g="${g}" aria-pressed="${guess === g}">${v}</button>`).join("") +
+    `</span><span class="note">予想してからスタート！</span>`;
+}
+function reset() {
+  stop();
+  steps = 0; arrive = []; finished = false;
+  lanes = ["bfs", "dfs"].map(k => startLane(fresh(k)));
+  lanes[0].say = "近いところから順に、波が広がるように調べる。";
+  lanes[1].say = "行けるところまでぐんぐん進んで、行き止まりなら戻る。";
+  for (const L of lanes) L.el.querySelector(".rank").textContent = "";
+  build();
+  lanes.forEach(paint);
+  $("#go").textContent = "スタート";
+  showGuess();
+}
+function back() {
+  stop();
+  if (steps === 0) return;
+  const t = steps - 1;
+  reset();
+  quiet = true; for (let i = 0; i < t; i++) tick(); quiet = false;
+  lanes.forEach(paint);
+  if (t > 0 && arrive.length === 0) $("#res").innerHTML = (guess ? `<span>予想：${name(guess)}</span>` : "") + "<span>1手ずつ見てみよう</span>";
+  $("#go").textContent = t ? "再開" : "スタート";
+}
+const delay = () => Math.round(1300 * Math.pow(0.95, +$("#sp").value)) + 12;
+function loop() { if (tick()) timer = setTimeout(loop, delay()); }
+function stop() { clearTimeout(timer); timer = null; }
+function toggle() {
+  if (finished) reset();
+  if (steps === 0 && !timer) $("#res").innerHTML = guess ? `<span>予想：${name(guess)}　よーい、どん！</span>` : "<span>よーい、どん！</span>";
+  if (timer) { stop(); $("#go").textContent = "再開"; }
+  else { $("#go").textContent = "一時停止"; loop(); }
+}
+
+$("#go").addEventListener("click", toggle);
+$("#step").addEventListener("click", () => {
+  stop();
+  if (!finished) { if (steps === 0) $("#res").innerHTML = "<span>1手ずつ進めてみよう</span>"; $("#go").textContent = "再開"; tick(); }
+});
+$("#back").addEventListener("click", back);
+$("#rs").addEventListener("click", reset);
+for (const id of ["#size", "#loop"]) $(id).addEventListener("change", () => { makeMaze(); reset(); });
+$("#newmaze").addEventListener("click", () => { makeMaze(); reset(); });
+$("#goal").addEventListener("change", () => { placeGoal(); reset(); });
+$("#res").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; guess = b.dataset.g; showGuess(); });
+$("main").addEventListener("click", e => {
+  const el = e.target.closest(".c"); if (!el) return;
+  const i = +el.dataset.i, r = Math.floor(i / N), c = i % N;
+  if (r === 0 || c === 0 || r === N - 1 || c === N - 1 || i === S0 || i === GOAL) return;
+  G[r][c] = G[r][c] ? 0 : 1;
+  reset();
+});
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,select")) return;
+  if (e.target.matches("button") && e.code === "Space") return;
+  if (e.code === "Space") { e.preventDefault(); toggle(); }
+  else if (e.key === "ArrowRight") $("#step").click();
+  else if (e.key === "ArrowLeft") back();
+  else if (e.key === "r" || e.key === "R") reset();
+});
+
+makeMaze(); reset();
+}
+</script>
+</body>
+</html>
