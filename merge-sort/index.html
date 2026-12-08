@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>マージソート ― アルゴリズムのおへや</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:18px;align-items:start}
+.phase{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:14px}
+.phase .pill{font-size:15px;padding:4px 14px}
+.phase .pill.cut{background:var(--pinkSoft);color:var(--berry)}
+.phase .pill.join{background:var(--berry);color:#fff}
+.say{color:var(--mute);font-size:16px}
+.say b{color:var(--ink)}
+
+/* 木（段ごとの列） */
+.tree{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center}
+.lbl{font-size:12px;color:var(--mute);line-height:1.25;text-align:right}
+.lbl b{display:block;font:700 18px/1 var(--num);color:var(--berry)}
+.cells{display:flex;gap:3px}
+.cell{flex:1 1 0;aspect-ratio:1/1.1;max-height:52px;border-radius:9px;background:var(--off);border:1.5px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font:600 clamp(11px,1.4vw,18px)/1 var(--num);
+  transition:opacity .2s,transform .15s,background .15s}
+.cell.gap{margin-left:var(--seg,10px)}
+.cell.none{visibility:hidden}
+.cell.parent{opacity:.35}
+.cell.empty{background:transparent;border-style:dashed;color:transparent}
+.cell.used{opacity:.2}
+.cell.ok{background:var(--mintSoft);border-color:color-mix(in srgb,var(--mint) 45%,transparent)}
+.cell.cmp{background:var(--pinkSoft);border-color:var(--pink);border-width:2.5px;transform:translateY(-3px)}
+.cell.win{background:var(--pink);color:#fff;border-color:var(--pink)}
+.cell.put{background:var(--berry);color:#fff;border-color:var(--berry);transform:scale(1.08)}
+.tree.n32 .cell{border-radius:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:16px}
+.legend span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;background:var(--k);border:1.5px solid var(--b,transparent)}
+.keys{font-size:13px;color:var(--mute)}
+
+/* 回数カード */
+.score{display:grid;gap:14px}
+.score .card{padding:16px 18px}
+.score small{display:block;font-size:13px;color:var(--mute)}
+.score .big{font:700 clamp(40px,4.6vw,60px)/1.05 var(--num);color:var(--pink);font-variant-numeric:tabular-nums}
+.score .mid{font:700 30px/1.1 var(--num);color:var(--ink);font-variant-numeric:tabular-nums}
+.score .unit{font-size:14px;color:var(--mute);margin-left:4px;font-family:var(--font)}
+.meter{height:12px;border-radius:999px;background:var(--off);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:var(--pink);border-radius:999px;width:0;transition:width .15s}
+.meter.gray i{background:var(--mute);opacity:.5}
+
+/* 予想 */
+.banner .k{font:700 1.4em/1 var(--num)}
+.banner .note{font-weight:500;font-size:16px;opacity:.85}
+.guess{display:flex;flex-wrap:wrap;gap:8px}
+.guess button{background:transparent;color:#fff;border-color:rgba(255,255,255,.6);min-height:38px;font-size:15px}
+.guess button[aria-pressed=true]{background:#fff;color:var(--berry);border-color:#fff}
+
+/* しくみ */
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.how h3{margin:0 0 8px;font-size:20px;font-weight:900}
+.how p{margin:0 0 10px;font-size:15px}
+.how ol{margin:0 0 10px;padding-left:1.3em;font-size:15px}
+pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+.calc{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:15px;margin:8px 0 0}
+.calc span{background:var(--off);border-radius:12px;padding:6px 12px}
+.calc b{font-family:var(--num);color:var(--berry)}
+.try{margin:0;padding-left:1.3em}
+.try li{margin:4px 0}
+
+@media(max-width:900px){.wrap{grid-template-columns:1fr}.score{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}}
+@media(max-width:640px){.row{grid-template-columns:44px minmax(0,1fr);gap:6px}.lbl{font-size:10px}.lbl b{font-size:14px}.cells{gap:2px}.cell.gap{--seg:5px}.tree.n32 .cell{font-size:0;border-radius:3px}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div>
+    <a class="home-link" href="../">🏠 おうちにもどる</a>
+    <h1>マージソート</h1>
+    <p class="sub">半分、半分…と1こになるまでわけてから、2つのそろった列を合体させていく。</p>
+  </div>
+  <div class="ctrl">
+    <label for="n">データ数 n
+      <select id="n"><option>8</option><option selected>16</option><option>32</option></select>
+    </label>
+    <label for="pat">はじめの並び
+      <select id="pat">
+        <option value="rand" selected>バラバラ</option>
+        <option value="near">ほぼそろってる</option>
+        <option value="rev">ぎゃく順</option>
+      </select>
+    </label>
+    <button id="shuffle" type="button">まぜなおす</button>
+    <label for="sp">速さ
+      <input id="sp" type="range" min="0" max="100" value="40">
+    </label>
+    <button id="step" type="button">1手進む</button>
+    <button id="go" class="btn-main" type="button">スタート</button>
+    <button id="rs" type="button">リセット</button>
+  </div>
+</header>
+
+<main class="band wrap" style="padding-top:0">
+  <section class="card" aria-label="マージソートのようす">
+    <div class="phase">
+      <span class="pill cut" id="ph">じゅんび</span>
+      <span class="say" id="say">いちばん上の段が、並べかえたい数列。スタートでわけはじめるよ。</span>
+    </div>
+    <div class="tree" id="tree"></div>
+    <div class="legend">
+      <span style="--k:var(--pinkSoft);--b:var(--pink)">先頭どうしをくらべる</span>
+      <span style="--k:var(--pink)">小さい方</span>
+      <span style="--k:var(--berry)">上の段へ移した</span>
+      <span style="--k:var(--mintSoft)">そろった列</span>
+      <span class="keys">Space: スタート・一時停止　→: 1手　R: リセット</span>
+    </div>
+  </section>
+
+  <aside class="score" aria-label="回数">
+    <div class="card">
+      <small>マージソートの比較</small>
+      <span class="big" id="k">0</span><span class="unit">回</span>
+      <div class="meter"><i id="mK"></i></div>
+    </div>
+    <div class="card">
+      <small>同じ数列を挿入ソートでやると</small>
+      <span class="mid" id="ins">0</span><span class="unit">回</span>
+      <div class="meter gray"><i id="mI"></i></div>
+    </div>
+    <div class="card">
+      <small>段の数（何回半分にした？）</small>
+      <span class="mid" id="depth">0</span><span class="unit">段 ＝ log₂n</span>
+    </div>
+  </aside>
+</main>
+
+<div class="banner" id="res" aria-live="polite"></div>
+
+<section class="band" aria-labelledby="howTitle">
+  <h2 id="howTitle">しくみをのぞいてみよう</h2>
+  <div class="how">
+    <article class="card">
+      <h3>2ステップでそろえる</h3>
+      <ol>
+        <li><b>わける</b>：列を半分に、さらに半分に…と、1こずつになるまでわける。1こだけの列は、もう「そろっている」。</li>
+        <li><b>合体する</b>：となりの2つのそろった列の<b>先頭どうし</b>をくらべて、小さい方を取って並べる。これをくり返すと、合体した列もそろう。</li>
+      </ol>
+      <p>トランプなら、小さい順に並んだ山が2つあって、上のカードを見くらべながら小さい方を1枚ずつ取っていくイメージ。</p>
+    </article>
+    <article class="card">
+      <h3>どうして速いの？</h3>
+      <p>合体のとき、1回くらべるごとにカードが1枚決まる。だから1つの段をぜんぶ合体させても、比較はだいたい <b>n 回</b> 以下。</p>
+      <p>段の数は「n を何回半分にすると 1 になるか」なので <b>log₂n 段</b>。</p>
+      <div class="calc"><span>1段 ≒ n 回</span>×<span>log₂n 段</span>＝<span><b>n log₂n</b> 回くらい</span></div>
+      <div class="calc"><span>n = 16 なら 16 × 4 = <b>64</b></span><span>挿入ソートの最多 n(n−1)/2 = <b>120</b></span></div>
+    </article>
+    <article class="card">
+      <h3>Pythonで書くと</h3>
+<pre>def merge_sort(a):
+    if len(a) &lt;= 1:
+        return a                # 1こなら、もうそろっている
+    mid = len(a) // 2
+    left = merge_sort(a[:mid])  # 左半分をそろえる
+    right = merge_sort(a[mid:]) # 右半分をそろえる
+    return merge(left, right)   # 合体！
+
+def merge(left, right):
+    result = []
+    i = j = 0
+    while i &lt; len(left) and j &lt; len(right):
+        if left[i] &lt;= right[j]:  # 先頭どうしをくらべる
+            result.append(left[i])
+            i += 1
+        else:
+            result.append(right[j])
+            j += 1
+    result += left[i:] + right[j:]  # 残りはそのまま
+    return result</pre>
+    </article>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin:0 0 6px;font-size:20px;font-weight:900">ためしてみよう</h3>
+    <ol class="try">
+      <li>「バラバラ」で n = 8 → 16 → 32 と増やすと、マージソートと挿入ソートの差はどうなる？</li>
+      <li>「ほぼそろってる」だと、勝つのはどっち？ 前のおへやの挿入ソートを思い出してみよう。</li>
+      <li>合体のとき、片方の列がなくなったら残りはくらべずにそのまま上へ。これで比較が少し減るのはなぜ？</li>
+      <li>「ぎゃく順」でも、マージソートの回数はあまり変わらない。どうしてだろう？</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="foot">アルゴリズムのおへや ・ 2F 整列</footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+let base = [], n = 16, D = 4, seed = 23, timer = null;
+let rows, gen, pending, k, insK, done, flash, guess = null, segStarts;
+const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+/* ---------- データ ---------- */
+function makeData() {
+  n = +$("#n").value;
+  const set = new Set();
+  while (set.size < n) set.add(1 + Math.floor(rand() * 99));
+  const s = [...set].sort((x, y) => x - y);
+  const p = $("#pat").value;
+  if (p === "rev") base = s.reverse();
+  else if (p === "near") {
+    base = s;
+    const t = Math.max(1, Math.round(n / 8));
+    for (let c = 0; c < t; c++) { const i = Math.floor(rand() * (n - 1)); [base[i], base[i + 1]] = [base[i + 1], base[i]]; }
+  } else {
+    base = s;
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [base[i], base[j]] = [base[j], base[i]]; }
+  }
+}
+function insertionCount(a0) {
+  const a = a0.slice(); let c = 0;
+  for (let i = 1; i < a.length; i++) { let j = i; while (j > 0) { c++; if (a[j - 1] > a[j]) { [a[j - 1], a[j]] = [a[j], a[j - 1]]; j--; } else break; } }
+  return c;
+}
+
+/* ---------- マージソート（1手ごとに知らせる） ---------- */
+function* mergeSort(lo, hi, d) {
+  if (hi - lo <= 1) { yield { t: "leaf", lo, d }; return; }
+  const mid = (lo + hi) >> 1;
+  yield { t: "split", lo, mid, hi, d };
+  yield* mergeSort(lo, mid, d + 1);
+  yield* mergeSort(mid, hi, d + 1);
+  yield { t: "mstart", lo, hi, d };
+  const c = rows[d + 1];
+  let i = lo, j = mid, w = lo;
+  while (i < mid && j < hi) {
+    const f = c[i].v <= c[j].v ? i : j;
+    yield { t: "take", cmp: [i, j], from: f, to: w, d };
+    if (f === i) i++; else j++;
+    w++;
+  }
+  while (i < mid) { yield { t: "take", cmp: null, from: i, to: w, d }; i++; w++; }
+  while (j < hi) { yield { t: "take", cmp: null, from: j, to: w, d }; j++; w++; }
+  yield { t: "mdone", lo, hi, d };
+}
+const STEP = new Set(["split", "take"]);
+
+/* ---------- 画面 ---------- */
+function buildTree() {
+  D = Math.ceil(Math.log2(n));
+  segStarts = Array.from({ length: D + 1 }, () => new Set());
+  (function seg(lo, hi, d) { segStarts[d].add(lo); if (hi - lo > 1) { const m = (lo + hi) >> 1; seg(lo, m, d + 1); seg(m, hi, d + 1); } })(0, n, 0);
+  const tree = $("#tree");
+  tree.className = "tree n" + n;
+  tree.innerHTML = Array.from({ length: D + 1 }, (_, d) => {
+    const size = n / 2 ** d;
+    const lbl = d === 0 ? `<b>${n}こ</b>まるごと` : `<b>${Number.isInteger(size) ? size : "…"}こ</b>×${2 ** d}`;
+    return `<div class="row"><div class="lbl">${lbl}</div><div class="cells">` +
+      Array.from({ length: n }, (_, i) => `<div class="cell${i > 0 && segStarts[d].has(i) ? " gap" : ""}"></div>`).join("") +
+      `</div></div>`;
+  }).join("");
+}
+function paint() {
+  const rowEls = $("#tree").children;
+  for (let d = 0; d <= D; d++) {
+    const cells = rowEls[d].lastChild.children;
+    for (let i = 0; i < n; i++) {
+      const c = rows[d][i], el = cells[i];
+      el.textContent = c.v ?? "";
+      let cls = "cell" + (i > 0 && segStarts[d].has(i) ? " gap" : "") + (c.st ? " " + c.st : "");
+      const f = flash[d] && flash[d][i];
+      if (f) cls += " " + f;
+      el.className = cls;
+      el.title = c.v == null ? "" : String(c.v);
+    }
+  }
+  $("#k").textContent = k;
+  const top = Math.max(insK, k, 1);
+  $("#mK").style.width = (k / top * 100) + "%";
+  $("#mI").style.width = (insK / top * 100) + "%";
+}
+function setFlash(d, i, cls) { (flash[d] ??= {})[i] = cls; }
+
+/* ---------- 1手ずつ ---------- */
+function apply(e) {
+  if (e.t === "split") {
+    for (let i = e.lo; i < e.hi; i++) { rows[e.d + 1][i] = { v: rows[e.d][i].v, st: "" }; rows[e.d][i].st = "parent"; }
+    phase("cut", `<b>${e.hi - e.lo}こ</b> を <b>${e.mid - e.lo}こ</b> と <b>${e.hi - e.mid}こ</b> にわける`);
+  } else if (e.t === "leaf") {
+    rows[e.d][e.lo].st = "ok";
+  } else if (e.t === "mstart") {
+    for (let i = e.lo; i < e.hi; i++) rows[e.d][i] = { v: null, st: "empty" };
+  } else if (e.t === "take") {
+    const c = rows[e.d + 1], v = c[e.from].v;
+    if (e.cmp) {
+      k++;
+      const [a, b] = e.cmp, o = e.from === a ? b : a;
+      setFlash(e.d + 1, o, "cmp"); setFlash(e.d + 1, e.from, "win");
+      phase("join", `先頭どうし <b>${c[a].v}</b> と <b>${c[b].v}</b> をくらべる → 小さい <b>${v}</b> を上へ`);
+    } else {
+      phase("join", `片方がなくなったので、残りの <b>${v}</b> はくらべずにそのまま上へ`);
+    }
+    rows[e.d][e.to] = { v, st: "" };
+    setFlash(e.d, e.to, "put");
+    c[e.from].st = "used";
+  } else if (e.t === "mdone") {
+    for (let i = e.lo; i < e.hi; i++) { rows[e.d][i].st = "ok"; rows[e.d + 1][i] = { v: null, st: "none" }; }
+  }
+}
+function phase(kind, html) {
+  const ph = $("#ph");
+  ph.className = "pill " + kind;
+  ph.textContent = kind === "cut" ? "✂️ わける" : "🤝 合体する";
+  $("#say").innerHTML = html;
+}
+function nextEv() { const r = gen.next(); return r.done ? null : r.value; }
+function tick() {
+  if (done) return false;
+  flash = [];
+  let e = pending || nextEv(); pending = null;
+  while (e && !STEP.has(e.t)) { apply(e); e = nextEv(); }
+  if (e) {
+    apply(e);
+    for (;;) { const f = nextEv(); if (!f) break; if (STEP.has(f.t) || f.t === "mstart") { pending = f; break; } apply(f); }
+  }
+  if (!e || !pending) {
+    // 残りを片づけて終わり
+    let f; while ((f = nextEv())) apply(f);
+    if (!pending) { finish(); paint(); return false; }
+  }
+  paint();
+  return true;
+}
+function finish() {
+  done = true; stop(); flash = [];
+  for (let i = 0; i < n; i++) rows[0][i].st = "ok";
+  $("#ph").className = "pill ok"; $("#ph").textContent = "✨ そろった！";
+  $("#say").innerHTML = `比較 <b>${k} 回</b>でぜんぶそろったよ`;
+  const winner = k < insK ? "merge" : k > insK ? "ins" : "tie";
+  let hit = "";
+  if (guess) hit = (guess === winner || winner === "tie") ? "予想あたり！ 🎉　" : "予想はずれ…！　";
+  const msg = winner === "merge" ? "マージソートの勝ち！" : winner === "ins" ? "今回は挿入ソートの勝ち！" : "引き分け！";
+  $("#res").innerHTML = `<span>${hit}${msg}</span><span>マージ <span class="k">${k}</span> 回</span><span>挿入 <span class="k">${insK}</span> 回</span>` +
+    `<span class="note">n log₂n = ${n} × ${D} = ${n * D}　／　n(n−1)/2 = ${n * (n - 1) / 2}</span>`;
+  $("#go").textContent = "もう一度";
+}
+function showGuess() {
+  $("#res").innerHTML = `<span>この数列、少ない比較でそろえられるのはどっち？</span><span class="guess">` +
+    [["merge", "マージソート"], ["ins", "挿入ソート"]].map(([g, v]) => `<button type="button" data-g="${g}" aria-pressed="${guess === g}">${v}</button>`).join("") +
+    `</span><span class="note">予想してからスタート！</span>`;
+}
+
+/* ---------- 進め方 ---------- */
+function reset() {
+  stop();
+  buildTree();
+  rows = Array.from({ length: D + 1 }, (_, d) => Array.from({ length: n }, (_, i) => d === 0 ? { v: base[i], st: "" } : { v: null, st: "none" }));
+  gen = mergeSort(0, n, 0); pending = null; k = 0; done = false; flash = [];
+  insK = insertionCount(base);
+  $("#ins").textContent = insK;
+  $("#depth").textContent = D;
+  $("#ph").className = "pill cut"; $("#ph").textContent = "じゅんび";
+  $("#say").innerHTML = "いちばん上の段が、並べかえたい数列。スタートでわけはじめるよ。";
+  $("#go").textContent = "スタート";
+  paint();
+  showGuess();
+}
+const delay = () => Math.round(1500 * Math.pow(0.955, +$("#sp").value)) + 15;
+function loop() { if (tick()) timer = setTimeout(loop, delay()); }
+function stop() { clearTimeout(timer); timer = null; }
+function toggle() {
+  if (done) reset();
+  if (k === 0 && !timer) $("#res").innerHTML = guess ? `<span>予想：${guess === "merge" ? "マージソート" : "挿入ソート"}　よーい、どん！</span>` : `<span>よーい、どん！</span>`;
+  if (timer) { stop(); $("#go").textContent = "再開"; }
+  else { $("#go").textContent = "一時停止"; loop(); }
+}
+
+$("#go").addEventListener("click", toggle);
+$("#step").addEventListener("click", () => {
+  stop();
+  if (!done) { if (k === 0) $("#res").innerHTML = "<span>1手ずつ進めてみよう</span>"; $("#go").textContent = "再開"; tick(); }
+});
+$("#rs").addEventListener("click", reset);
+for (const id of ["#n", "#pat"]) $(id).addEventListener("change", () => { makeData(); reset(); });
+$("#shuffle").addEventListener("click", () => { makeData(); reset(); });
+$("#res").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; guess = b.dataset.g; showGuess(); });
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,select")) return;
+  if (e.target.matches("button") && e.code === "Space") return;
+  if (e.code === "Space") { e.preventDefault(); toggle(); }
+  else if (e.key === "ArrowRight") $("#step").click();
+  else if (e.key === "r" || e.key === "R") reset();
+});
+
+makeData(); reset();
+}
+</script>
+</body>
+</html>
