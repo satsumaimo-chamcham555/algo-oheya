@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ハッシュ法 ― アルゴリズムのおへや</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+:root{--gold:light-dark(#ffc94d,#e0a92a);--locker:light-dark(#f6e6ec,#3a2030)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.algo{display:inline-flex;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:3px;gap:3px}
+.algo button{border:0;min-height:38px;background:transparent}
+.algo button[aria-pressed=true]{background:var(--berry);color:#fff}
+.stagebar{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.stagebar span{font-size:13px;font-weight:700;padding:3px 12px;border-radius:999px;background:var(--off);color:var(--mute);border:2px solid var(--line)}
+.stagebar span.on{background:var(--pink);color:#fff;border-color:var(--pink)}
+.phase{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:4px;min-height:40px}
+.phase .pill{font-size:15px;padding:4px 14px;background:var(--berry);color:#fff}
+.phase .pill.wait{background:var(--pinkSoft);color:var(--berry)}
+.phase .pill.ok{background:var(--mint);color:#fff}
+.phase .pill.no{background:var(--mute);color:#fff}
+.say{color:var(--mute);font-size:16px}
+.say b{color:var(--ink)}
+.calc{font:700 clamp(18px,2.2vw,26px)/1.3 var(--num);min-height:1.5em;margin:4px 0 10px}
+.calc .r{color:#fff;background:var(--pink);border-radius:10px;padding:0 8px}
+
+/* ロッカー */
+.lockers{display:grid;gap:6px;align-items:start}
+.pt{height:44px;display:flex;align-items:flex-end;justify-content:center}
+.pt span{font:700 20px/1 var(--num);background:var(--pink);color:#fff;border-radius:14px;padding:8px 10px;position:relative}
+.pt span::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--pink);border-bottom:0}
+.pt.srch span{background:var(--berry)}.pt.srch span::after{border-top-color:var(--berry)}
+.lk{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+.lk .no{font:700 13px/1 var(--num);color:var(--mute);text-align:center;padding:5px 0;border-radius:8px}
+.lk.hr .no{background:var(--pink);color:#fff}
+.box{min-height:56px;border-radius:12px;background:var(--locker);border:2.5px solid var(--line);display:flex;align-items:center;justify-content:center;
+  font:700 clamp(16px,2vw,22px)/1 var(--num);position:relative;transition:transform .15s}
+.box::before{content:"";position:absolute;right:7px;top:50%;width:6px;height:6px;border-radius:50%;background:var(--line)}
+.box.full{background:var(--panel)}
+.box.look{border-color:var(--pink);border-width:3.5px;transform:translateY(-4px)}
+.box.bump{border-color:var(--berry);background:var(--pinkSoft)}
+.box.new{background:var(--pink);color:#fff;border-color:var(--pink)}
+.box.found{background:var(--mint);color:#fff;border-color:var(--mint)}
+.box.miss{border-style:dashed;border-color:var(--berry)}
+.chain{display:flex;flex-direction:column;align-items:center;gap:0}
+.chain .ln{width:3px;height:10px;background:var(--line)}
+.chain .it{min-width:100%;border-radius:10px;background:var(--panel);border:2.5px solid var(--line);text-align:center;font:700 clamp(14px,1.8vw,19px)/1 var(--num);padding:8px 0}
+.chain .it.look{border-color:var(--pink);border-width:3.5px}
+.chain .it.new{background:var(--pink);color:#fff;border-color:var(--pink)}
+.chain .it.found{background:var(--mint);color:#fff;border-color:var(--mint)}
+.chain .it.miss{border-style:dashed;border-color:var(--berry);color:var(--mute);background:transparent}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:14px}
+.legend span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;background:var(--k);border:2.5px solid var(--b,transparent)}
+.keys{font-size:13px}
+
+.side{display:grid;gap:14px}
+.side .card{padding:16px 18px}
+.side small{display:block;font-size:13px;color:var(--mute);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font:700 15px/1 var(--num);border-radius:999px;padding:6px 10px;background:var(--off);border:2px solid var(--line)}
+.chip.done{opacity:.35}
+.chip.now{background:var(--pink);color:#fff;border-color:var(--pink)}
+.nums{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:baseline}
+.nums b{font:700 26px/1 var(--num);color:var(--pink)}
+.nums span{font-size:13px;color:var(--mute)}
+.findbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.findbox input{font:700 18px var(--num);width:5em;border:2px solid var(--line);border-radius:999px;padding:6px 14px;background:var(--panel);color:var(--ink)}
+
+.banner .k{font:700 1.4em/1 var(--num)}
+.banner .note{font-weight:500;font-size:16px;opacity:.9}
+.guess{display:flex;flex-wrap:wrap;gap:8px}
+.guess button{background:transparent;color:#fff;border-color:rgba(255,255,255,.6);min-height:38px;font-size:16px}
+.guess button[aria-pressed=true]{background:#fff;color:var(--berry);border-color:#fff}
+
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.how h3{margin:0 0 8px;font-size:20px;font-weight:900}
+.how p,.how ol{margin:0 0 10px;font-size:15px}
+pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+.try{margin:0;padding-left:1.3em}
+.try li{margin:4px 0}
+@media(max-width:960px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div>
+    <a class="home-link" href="../">🏠 おうちにもどる</a>
+    <h1>ハッシュ法</h1>
+    <p class="sub">「数 ÷ ロッカーの数」のあまりで、しまうロッカーを計算で決める。探すときも同じ計算をすれば、だいたい一発で見つかる！</p>
+  </div>
+  <div class="ctrl">
+    <label>ぶつかったら
+      <span class="algo" role="group" aria-label="ぶつかったときのやり方">
+        <button type="button" data-a="open" aria-pressed="true">となりへずらす</button>
+        <button type="button" data-a="chain" aria-pressed="false">同じ場所につなげる</button>
+      </span>
+    </label>
+    <label for="size">ロッカーと数
+      <select id="size">
+        <option value="11,6">ロッカー11こ・数6こ（すいてる）</option>
+        <option value="11,9" selected>ロッカー11こ・数9こ（ちょっとこんでる）</option>
+        <option value="7,6">ロッカー7こ・数6こ（ぎゅうぎゅう）</option>
+      </select>
+    </label>
+    <label for="kind">数の選び方
+      <select id="kind"><option value="rand" selected>バラバラ</option><option value="clash">ぶつかりやすい</option></select>
+    </label>
+    <button id="shuffle" type="button">数をかえる</button>
+    <label for="sp">速さ
+      <input id="sp" type="range" min="0" max="100" value="40">
+    </label>
+    <button id="back" type="button">1手戻る</button>
+    <button id="step" type="button">1手進む</button>
+    <button id="one" type="button">1こ進む</button>
+    <button id="go" class="btn-main" type="button">スタート</button>
+    <button id="rs" type="button">リセット</button>
+  </div>
+</header>
+
+<main class="band wrap" style="padding-top:0">
+  <section class="card" aria-label="ロッカー">
+    <div class="stagebar"><span id="st1">① ロッカーにしまう</span><span id="st2">② 探す</span></div>
+    <div class="phase">
+      <span class="pill wait" id="ph">じゅんび</span>
+      <span class="say" id="say"></span>
+    </div>
+    <div class="calc" id="calc"></div>
+    <div class="lockers" id="pts"></div>
+    <div class="lockers" id="lockers"></div>
+    <div class="legend">
+      <span style="--k:var(--pink)">計算で決まったロッカー（あまり）</span>
+      <span style="--k:var(--locker);--b:var(--pink)">いまのぞいているロッカー</span>
+      <span style="--k:var(--pinkSoft);--b:var(--berry)">ぶつかった（もう入っていた）</span>
+      <span style="--k:var(--mint)">見つかった</span>
+      <span class="keys">探すときは、ロッカーの数をクリックしてもいいよ ／ Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <small>これからしまう数（左から順に）</small>
+      <div class="chips" id="queue"></div>
+    </div>
+    <div class="card">
+      <small>探す数</small>
+      <div class="findbox">
+        <input id="target" type="number" inputmode="numeric" aria-label="探す数">
+        <button id="rnd" type="button">ランダム</button>
+        <button id="none" type="button">ない数</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="nums">
+        <b id="bump">0</b><span>回ぶつかった（しまうとき）</span>
+        <b id="kFind">0</b><span>回のぞいた（探すとき）</span>
+        <b id="load">0</b><span>こみぐあい（数 ÷ ロッカー）</span>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="banner" id="res" aria-live="polite"></div>
+
+<section class="band" aria-labelledby="howTitle">
+  <h2 id="howTitle">しくみをのぞいてみよう</h2>
+  <div class="how">
+    <article class="card">
+      <h3>計算で場所を決める</h3>
+      <p>数を「ロッカーの数」でわった<b>あまり</b>を、ロッカーの番号にする。この計算を<b>ハッシュ関数</b>という。</p>
+      <p>例：ロッカーが11こなら、25 ÷ 11 ＝ 2 あまり <b>3</b> → 3番。</p>
+      <p>探すときも同じ計算をすれば、どこを見ればいいかすぐわかる。くらべながら進む線形探索や二分探索木とちがって、<b>数がいくつあってもだいたい1回</b>で見つかる！</p>
+    </article>
+    <article class="card">
+      <h3>ぶつかったら？</h3>
+      <p>あまりが同じ数どうしは、同じロッカーをねらってしまう（<b>衝突</b>）。</p>
+      <p><b>となりへずらす（オープンアドレス法）</b>：空いているロッカーが見つかるまで右へずらす。探すときも、空っぽに着くまで右へ見ていく。</p>
+      <p><b>同じ場所につなげる（チェイン法）</b>：ロッカーから「くさり」をのばして、同じ番号の数をつなげておく。探すときはくさりを順に見る。</p>
+      <p>ロッカーがこんでくるとぶつかりがふえて、遅くなる。だから実際は、こんできたらロッカーをふやして入れなおすよ。</p>
+    </article>
+    <article class="card">
+      <h3>Pythonで書くと（となりへずらす）</h3>
+<pre>M = 11
+table = [None] * M
+
+def h(x):
+    return x % M              # あまり ＝ ロッカーの番号
+
+def insert(x):
+    i = h(x)
+    while table[i] is not None:   # ふさがっていたら
+        i = (i + 1) % M           # となりへ
+    table[i] = x
+
+def search(x):
+    i = h(x)
+    while table[i] is not None:
+        if table[i] == x:
+            return True           # 見つかった
+        i = (i + 1) % M
+    return False                  # 空っぽに着いた＝ない</pre>
+      <p style="margin-top:8px;font-size:13px;color:var(--mute)">Python の <code>dict</code>（辞書）や <code>set</code> も、中ではハッシュ法で動いているよ。</p>
+    </article>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin:0 0 6px;font-size:20px;font-weight:900">ためしてみよう</h3>
+    <ol class="try">
+      <li>「すいてる」「ちょっとこんでる」「ぎゅうぎゅう」で、ぶつかった回数はどう変わる？</li>
+      <li>「ぶつかりやすい」数にすると、何が起きる？ あまりを計算してみよう。</li>
+      <li>「となりへずらす」で「ない数」を探すと、どこで「ない」とわかる？</li>
+      <li>同じ数で「同じ場所につなげる」に切りかえると、ロッカーの見た目と探す回数はどう変わる？</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="foot">アルゴリズムのおへや ・ 1F 探索</footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+let seed = 17, timer = null, M = 11, vals = [], target = 0, algo = "open";
+let S, gen, pending, steps = 0, quiet = false, flash = {}, done = false, guess = null, mode = "all", built = null, lastType = "";
+const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+/* ---------- 数 ---------- */
+function makeVals() {
+  const [m, n] = $("#size").value.split(",").map(Number);
+  M = m;
+  const set = new Set();
+  if ($("#kind").value === "clash") {
+    const r0 = Math.floor(rand() * M), r1 = (r0 + 1 + Math.floor(rand() * (M - 1))) % M;
+    const pool = [];
+    for (let v = 1; v <= 99; v++) if (v % M === r0 || v % M === r1) pool.push(v);
+    while (set.size < n) set.add(pool[Math.floor(rand() * pool.length)]);
+  } else while (set.size < n) set.add(1 + Math.floor(rand() * 99));
+  vals = [...set];
+  for (let i = vals.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [vals[i], vals[j]] = [vals[j], vals[i]]; }
+  target = vals[Math.floor(rand() * vals.length)];
+}
+const h = x => ((x % M) + M) % M;
+
+/* ---------- ハッシュ法（1手ごとに知らせる） ---------- */
+function* insertAll() {
+  for (let q = 0; q < vals.length; q++) {
+    const v = vals[q];
+    yield { t: "take", v, q };
+    let i = h(v);
+    yield { t: "hash", v, i };
+    if (algo === "chain") { yield { t: "cput", v, i }; continue; }
+    for (let k = 0; k < M; k++) {
+      yield { t: "look", v, i };
+      if (S.tbl[i] === null) { yield { t: "put", v, i }; break; }
+      const j = (i + 1) % M;
+      yield { t: "next", v, i, j };
+      i = j;
+    }
+  }
+  yield { t: "built" };
+  yield* searchIt();
+}
+function* searchIt() {
+  yield { t: "sstart" };
+  const i0 = h(target);
+  yield { t: "hash", v: target, i: i0, s: true };
+  if (algo === "chain") {
+    const ch = S.ch[i0];
+    for (let j = 0; j < ch.length; j++) {
+      yield { t: "clook", i: i0, j };
+      if (ch[j] === target) { yield { t: "found", i: i0, j }; return; }
+    }
+    yield { t: "notfound", i: i0, j: ch.length };
+    return;
+  }
+  let i = i0;
+  for (let k = 0; k < M; k++) {
+    yield { t: "slook", i };
+    if (S.tbl[i] === null) { yield { t: "notfound", i }; return; }
+    if (S.tbl[i] === target) { yield { t: "found", i }; return; }
+    const j = (i + 1) % M;
+    yield { t: "snext", i, j };
+    i = j;
+  }
+  yield { t: "notfound", i: -1 };
+}
+const STEP = new Set(["take", "hash", "look", "put", "next", "cput", "slook", "snext", "clook", "found", "notfound"]);
+
+function fresh() { return { tbl: Array(M).fill(null), ch: Array.from({ length: M }, () => []), q: -1, bub: null, at: -1, hr: -1, stage: 1, bump: 0, kFind: 0, found: null, miss: null }; }
+const clone = o => JSON.parse(JSON.stringify(o));
+function phase(t, html, calc = "", cls = "") { const ph = $("#ph"); ph.className = "pill " + cls; ph.textContent = t; $("#say").innerHTML = html; $("#calc").innerHTML = calc; }
+const hashCalc = (v, i) => `${v} ÷ ${M} ＝ ${Math.floor(v / M)} あまり <span class="r">${i}</span>　→ ${i} 番のロッカー`;
+function apply(e) {
+  if (e.t === "take") {
+    S.q = e.q; S.bub = e.v; S.at = -1; S.hr = -1;
+    phase("📦 次の数", `次は <b>${e.v}</b> をしまう`);
+  } else if (e.t === "hash") {
+    S.hr = e.i; S.at = e.i;
+    phase("🧮 計算", `<b>${e.v}</b> をロッカーの数 ${M} でわったあまりを計算する`, hashCalc(e.v, e.i));
+  } else if (e.t === "look") {
+    S.at = e.i; flash.box = { [e.i]: S.tbl[e.i] === null ? "look" : "look bump" };
+    if (S.tbl[e.i] !== null) S.bump++;
+    phase("🔍 のぞく", S.tbl[e.i] === null ? `${e.i} 番のロッカーは…<b>空いてる！</b>` : `${e.i} 番のロッカーには、もう <b>${S.tbl[e.i]}</b> が入っている…<b>ぶつかった！</b>`);
+  } else if (e.t === "put") {
+    S.tbl[e.i] = e.v; S.bub = null; flash.box = { [e.i]: "new" };
+    phase("🔒 しまう", `<b>${e.v}</b> を ${e.i} 番のロッカーにしまう`);
+  } else if (e.t === "next") {
+    S.at = e.j; flash.box = { [e.i]: "bump" };
+    phase("➡️ となりへ", `となりの <b>${e.j} 番</b>へずらす${e.j === 0 ? "（いちばん右の次は 0 番にもどる）" : ""}`);
+  } else if (e.t === "cput") {
+    const had = S.ch[e.i].length;
+    if (had) S.bump++;
+    S.ch[e.i].push(e.v); S.bub = null; flash.chain = { [e.i]: { [had]: "new" } };
+    phase("🔗 つなげる", had ? `${e.i} 番にはもう ${had} こ入っていた（<b>ぶつかった！</b>）。くさりのいちばん下に <b>${e.v}</b> をつなげる` : `${e.i} 番は空いていたので、<b>${e.v}</b> をしまう`);
+  } else if (e.t === "built") {
+    S.stage = 2; S.q = vals.length; S.bub = null; S.hr = -1; S.at = -1;
+  } else if (e.t === "sstart") {
+    S.stage = 2; S.bub = target; S.kFind = 0; S.found = null; S.miss = null; S.hr = -1; S.at = -1;
+  } else if (e.t === "slook") {
+    S.at = e.i; S.kFind++; flash.box = { [e.i]: "look" };
+    const x = S.tbl[e.i];
+    phase("🔍 のぞく", x === null ? `${e.i} 番は…空っぽ` : x === target ? `${e.i} 番には <b>${x}</b>…探している数だ！` : `${e.i} 番には <b>${x}</b>…探している ${target} じゃない`);
+  } else if (e.t === "snext") {
+    S.at = e.j; flash.box = { [e.i]: "bump" };
+    phase("➡️ となりへ", `しまうときにずらしたかもしれないので、となりの <b>${e.j} 番</b>も見る`);
+  } else if (e.t === "clook") {
+    S.at = e.i; S.kFind++; flash.chain = { [e.i]: { [e.j]: "look" } };
+    const x = S.ch[e.i][e.j];
+    phase("🔍 のぞく", `${e.i} 番のくさりの ${e.j + 1} こ目は <b>${x}</b>…${x === target ? "探している数だ！" : `${target} じゃない`}`);
+  } else if (e.t === "found") {
+    S.found = { i: e.i, j: e.j ?? -1 }; S.bub = null;
+    phase("🎉 見つけた！", `<b>${target}</b> は ${e.i} 番のロッカーにあった！ <b>${S.kFind} 回</b>のぞいて見つかったよ`, "", "ok");
+  } else if (e.t === "notfound") {
+    S.miss = { i: e.i, j: e.j ?? -1 }; S.bub = null;
+    phase("🙅 ない", algo === "chain" ? `${e.i} 番のくさりを最後まで見たけど、<b>${target} はない</b>（${S.kFind} 回のぞいた）`
+      : `${e.i} 番が空っぽ。もしあるなら、ここまでのどこかにあるはずなので、<b>${target} はない</b>（${S.kFind} 回のぞいた）`, "", "no");
+  }
+}
+
+/* ---------- 画面 ---------- */
+function paint() {
+  const cols = `repeat(${M},minmax(0,1fr))`;
+  $("#pts").style.gridTemplateColumns = cols; $("#lockers").style.gridTemplateColumns = cols;
+  $("#pts").innerHTML = Array.from({ length: M }, (_, i) => `<div class="pt${S.stage === 2 ? " srch" : ""}">${S.bub !== null && i === S.at ? `<span>${S.bub}</span>` : ""}</div>`).join("");
+  const fb = flash.box || {}, fc = flash.chain || {};
+  $("#lockers").innerHTML = Array.from({ length: M }, (_, i) => {
+    let inner = "";
+    if (algo === "open") {
+      const v = S.tbl[i];
+      let c = "box" + (v !== null ? " full" : "");
+      if (fb[i]) c += " " + fb[i];
+      if (S.found && S.found.i === i) c += " found";
+      if (S.miss && S.miss.i === i) c += " miss";
+      inner = `<div class="${c}" data-v="${v ?? ""}">${v ?? ""}</div>`;
+    } else {
+      const ch = S.ch[i];
+      let c = "box" + (ch.length ? " full" : "") + (S.miss && S.miss.i === i && !ch.length ? " miss" : "");
+      inner = `<div class="${c}"></div><div class="chain">` + ch.map((v, j) => {
+        let cc = "it";
+        const f = fc[i] && fc[i][j];
+        if (f) cc += " " + f;
+        if (S.found && S.found.i === i && S.found.j === j) cc += " found";
+        return `<span class="ln"></span><span class="${cc}" data-v="${v}">${v}</span>`;
+      }).join("") + (S.miss && S.miss.i === i && ch.length ? `<span class="ln"></span><span class="it miss">おわり</span>` : "") + `</div>`;
+    }
+    return `<div class="lk${i === S.hr ? " hr" : ""}"><div class="no">${i}番</div>${inner}</div>`;
+  }).join("");
+  $("#queue").innerHTML = vals.map((v, k) => `<span class="chip${k < S.q || (k === S.q && S.bub === null) ? " done" : k === S.q ? " now" : ""}">${v}</span>`).join("");
+  $("#bump").textContent = S.bump; $("#kFind").textContent = S.kFind;
+  $("#load").textContent = (vals.length / M).toFixed(2);
+  $("#st1").className = S.stage === 1 ? "on" : ""; $("#st2").className = S.stage === 2 ? "on" : "";
+}
+
+/* ---------- 進め方 ---------- */
+function nextEv() { const r = gen.next(); return r.done ? null : r.value; }
+function tick() {
+  if (done) return false;
+  steps++; flash = {};
+  let e = pending || nextEv(); pending = null;
+  while (e && !STEP.has(e.t)) { apply(e); if (e.t === "built") built = clone(S); e = nextEv(); }
+  if (e) {
+    apply(e); lastType = e.t;
+    for (;;) { const f = nextEv(); if (!f) break; if (STEP.has(f.t)) { pending = f; break; } apply(f); if (f.t === "built") built = clone(S); }
+  }
+  if (!pending) { finish(); if (!quiet) paint(); return false; }
+  if (!quiet) paint();
+  return true;
+}
+const cat = k => k <= 1 ? "1" : k <= 3 ? "2〜3" : "4以上";
+function finish() {
+  done = true; stop(); flash = {};
+  const lin = vals.indexOf(target), n = vals.length;
+  let hit = "";
+  if (guess !== null) hit = guess === cat(S.kFind) ? "予想あたり！ 🎉　" : "予想はずれ…！　";
+  const linTxt = lin >= 0 ? `しまった順に端から探す（線形探索）なら ${lin + 1} 回` : `線形探索なら ${n} 回ぜんぶ見てやっと「ない」とわかる`;
+  $("#res").innerHTML = `<span>${hit}${target} を探すのに <span class="k">${S.kFind}</span> 回のぞいた</span>` +
+    `<span class="note">${linTxt}。しまうときにぶつかったのは ${S.bump} 回</span>`;
+  $("#go").textContent = "もう一度";
+}
+function showGuess() {
+  $("#res").innerHTML = `<span>しまい終わったあと、${target} を探すのに何回のぞく？</span><span class="guess">` +
+    ["1", "2〜3", "4以上"].map(v => `<button type="button" data-g="${v}" aria-pressed="${guess === v}">${v} 回</button>`).join("") + `</span>`;
+}
+function reset(m = "all") {
+  stop();
+  mode = m;
+  if (m === "search" && built) { S = clone(built); gen = searchIt(); }
+  else { mode = "all"; S = fresh(); gen = insertAll(); built = null; }
+  pending = null; steps = 0; flash = {}; done = false;
+  $("#target").value = target;
+  if (mode === "all") phase("じゅんび", `ロッカーは ${M} こ（0番〜${M - 1}番）。右の数を左から順に、あまりの番号のロッカーにしまっていくよ。`, "", "wait");
+  else phase("じゅんび", `ロッカーはそのままで、<b>${target}</b> を探すよ`, "", "wait");
+  $("#go").textContent = "スタート";
+  paint();
+  showGuess();
+}
+function back() {
+  stop();
+  if (steps === 0) return;
+  const t = steps - 1;
+  reset(mode);
+  quiet = true; for (let i = 0; i < t; i++) tick(); quiet = false;
+  paint();
+  if (t > 0) $("#res").innerHTML = (guess !== null ? `<span>予想：${guess} 回</span>` : "") + "<span>1手ずつ見てみよう</span>";
+  $("#go").textContent = t ? "再開" : "スタート";
+}
+const delay = () => Math.round(1400 * Math.pow(0.955, +$("#sp").value)) + 15;
+function loop() { if (tick()) timer = setTimeout(loop, delay()); }
+function stop() { clearTimeout(timer); timer = null; }
+function toggle() {
+  if (done) reset(mode);
+  if (steps === 0 && !timer) $("#res").innerHTML = guess !== null ? `<span>予想：${guess} 回　スタート！</span>` : "<span>スタート！</span>";
+  if (timer) { stop(); $("#go").textContent = "再開"; }
+  else { $("#go").textContent = "一時停止"; loop(); }
+}
+function setTarget(v) {
+  target = v; guess = null;
+  if (built && (done || S.stage === 2)) reset("search");
+  else { $("#target").value = v; if (steps === 0) reset("all"); }
+}
+function newAll() { makeVals(); guess = null; reset("all"); }
+
+$("#go").addEventListener("click", toggle);
+$("#step").addEventListener("click", () => {
+  stop();
+  if (!done) { if (steps === 0) $("#res").innerHTML = "<span>1手ずつ進めてみよう</span>"; $("#go").textContent = "再開"; tick(); }
+});
+$("#one").addEventListener("click", () => {
+  stop();
+  if (done) return;
+  if (steps === 0) $("#res").innerHTML = "<span>1こずつ進めてみよう</span>";
+  $("#go").textContent = "再開";
+  quiet = true;
+  let guard = 0;
+  do { tick(); } while (!done && guard++ < 500 && !["put", "cput", "found", "notfound"].includes(lastType));
+  quiet = false; paint();
+});
+$("#back").addEventListener("click", back);
+$("#rs").addEventListener("click", () => reset("all"));
+for (const id of ["#size", "#kind"]) $(id).addEventListener("change", newAll);
+$("#shuffle").addEventListener("click", newAll);
+document.querySelectorAll(".algo button").forEach(b => b.addEventListener("click", () => {
+  algo = b.dataset.a;
+  document.querySelectorAll(".algo button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  reset("all");
+}));
+$("#rnd").addEventListener("click", () => setTarget(vals[Math.floor(rand() * vals.length)]));
+$("#none").addEventListener("click", () => {
+  // ない数でも、あまりがしまった数と同じになるものを選ぶ（ぶつかりのようすが見えるように）
+  const rs = new Set(vals.map(h)), pool = [];
+  for (let v = 1; v <= 99; v++) if (!vals.includes(v) && rs.has(h(v))) pool.push(v);
+  setTarget(pool.length ? pool[Math.floor(rand() * pool.length)] : 100);
+});
+$("#target").addEventListener("change", () => { const v = parseInt($("#target").value, 10); if (!isNaN(v) && v >= 0) setTarget(v); });
+$("#lockers").addEventListener("click", e => { const el = e.target.closest("[data-v]"); if (!el || el.dataset.v === "" || !built || S.stage !== 2) return; setTarget(+el.dataset.v); });
+$("#res").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; guess = b.dataset.g; showGuess(); });
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,select")) return;
+  if (e.target.matches("button") && e.code === "Space") return;
+  if (e.code === "Space") { e.preventDefault(); toggle(); }
+  else if (e.key === "ArrowRight") $("#step").click();
+  else if (e.key === "ArrowLeft") back();
+  else if (e.key === "r" || e.key === "R") reset("all");
+});
+
+newAll();
+}
+</script>
+</body>
+</html>
