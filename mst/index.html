@@ -73,6 +73,10 @@ svg.map{display:block;width:100%;height:auto;overflow:visible}
 .guess button[aria-pressed=true]{background:#fff;color:var(--berry);border-color:#fff}
 
 .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.how.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.how.pair .wide{grid-column:1/-1}
+.how.pair pre{padding:14px 12px}
+@media(max-width:760px){.how.pair{grid-template-columns:1fr}}
 .how h3{margin:0 0 8px;font-size:20px;font-weight:900}
 .how p,.how ol{margin:0 0 10px;font-size:15px}
 .how ol{padding-left:1.3em}
@@ -141,8 +145,8 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
 
 <section class="band" aria-labelledby="howTitle">
   <h2 id="howTitle">しくみをのぞいてみよう</h2>
-  <div class="how">
-    <article class="card">
+  <div class="how pair">
+    <article class="card wide">
       <h3>最小全域木ってなに？</h3>
       <p><b>全域</b>：ぜんぶの場所がつながっている。<br><b>木</b>：輪っか（ぐるっと一周できる道）がない。<br><b>最小</b>：えらんだ道の長さの合計がいちばん小さい。</p>
       <p>場所が n か所なら、えらぶ道はちょうど <b>n−1 本</b>。それより少ないとつながらないし、多いと必ず輪っかができる。</p>
@@ -155,16 +159,7 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
         <li>短い道から1本ずつ見て、両はしが<b>まだつながっていなければ</b>えらぶ。もうつながっていたら、つなぐと輪っかができるのでえらばない。</li>
         <li>n−1 本えらんだらおしまい。</li>
       </ol>
-      <p>「もうつながっている？」は、Union-Find（屋根裏のおへやで作る予定）を使うと速く調べられる。</p>
-    </article>
-    <article class="card">
-      <h3>プリム法</h3>
-      <ol>
-        <li>どこか1か所（ここではおうち）からスタート。</li>
-        <li>いまつながっているかたまりから<b>外へ出る道</b>の中で、いちばん短いものをえらんで、その先の場所をなかまに入れる。</li>
-        <li>ぜんぶの場所がなかまになったらおしまい。</li>
-      </ol>
-      <p>かたまりがじわじわ育っていくのが、ダイクストラ法と似ているところ。</p>
+      <p>「もうつながっている？」は、<a href="../union-find/">Union-Find のおへや</a>で見たしくみを使うと速く調べられる。</p>
     </article>
     <article class="card">
       <h3>Pythonで書くと（クラスカル法）</h3>
@@ -183,6 +178,15 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
         chosen.append((a, b))
         total += w
     return total, chosen</pre>
+    </article>
+    <article class="card">
+      <h3>プリム法</h3>
+      <ol>
+        <li>どこか1か所（ここではおうち）からスタート。</li>
+        <li>いまつながっているかたまりから<b>外へ出る道</b>の中で、いちばん短いものをえらんで、その先の場所をなかまに入れる。</li>
+        <li>ぜんぶの場所がなかまになったらおしまい。</li>
+      </ol>
+      <p>かたまりがじわじわ育っていくのが、ダイクストラ法と似ているところ。</p>
     </article>
     <article class="card">
       <h3>Pythonで書くと（プリム法）</h3>
