@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ダイクストラ法 ― アルゴリズムのおへや</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+:root{--road:light-dark(#ecd3dc,#5e3446);--gold:light-dark(#ffc94d,#e0a92a);--candC:light-dark(#ffd3e2,#6a2c4a)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
+.phase{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:6px;min-height:40px}
+.phase .pill{font-size:15px;padding:4px 14px;background:var(--berry);color:#fff}
+.phase .pill.wait{background:var(--pinkSoft);color:var(--berry)}
+.phase .pill.ok{background:var(--mint);color:#fff}
+.say{color:var(--mute);font-size:16px}
+.say b{color:var(--ink)}
+.calc{font:700 clamp(18px,2vw,24px)/1.3 var(--num);color:var(--ink);min-height:1.4em;margin:2px 0 6px}
+.calc .lt{color:var(--mint)}.calc .ge{color:var(--mute)}
+
+/* 地図 */
+svg.map{display:block;width:100%;height:auto;overflow:visible}
+.road{stroke:var(--road);stroke-width:7;stroke-linecap:round;transition:stroke .15s}
+.road.tree{stroke:var(--berry);stroke-width:7;opacity:.55}
+.road.look{stroke:var(--pink);stroke-width:11;opacity:1}
+.road.path{stroke:var(--gold);stroke-width:12;opacity:1}
+.wt circle{fill:var(--panel);stroke:var(--road);stroke-width:3}
+.wt text{font:700 20px var(--num);fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.wt.look circle{stroke:var(--pink);fill:var(--pinkSoft)}
+.wt.path circle{stroke:var(--gold)}
+.spot{cursor:pointer}
+.spot circle.body{fill:var(--panel);stroke:var(--road);stroke-width:4;transition:fill .15s}
+.spot .emo{font-size:30px;text-anchor:middle;dominant-baseline:central}
+.spot .nm{font:700 17px var(--font);fill:var(--ink);text-anchor:middle}
+.spot .badge rect{fill:var(--off);stroke:var(--line);stroke-width:2}
+.spot .badge text{font:700 19px var(--num);fill:var(--mute);text-anchor:middle;dominant-baseline:central}
+.spot.cand circle.body{fill:var(--candC)}
+.spot.cand .badge text{fill:var(--berry)}
+.spot.fixed circle.body{fill:var(--mintSoft);stroke:color-mix(in srgb,var(--mint) 55%,transparent)}
+.spot.fixed .badge rect{fill:var(--mint);stroke:var(--mint)}
+.spot.fixed .badge text{fill:#fff}
+.spot.look circle.body{stroke:var(--pink);stroke-width:7}
+.spot.pick circle.body{stroke:var(--pink);stroke-width:8;fill:var(--pink)}
+.spot.cur circle.body{stroke:var(--berry);stroke-width:8}
+.spot.upd .badge rect{fill:var(--pink);stroke:var(--pink)}
+.spot.upd .badge text{fill:#fff}
+.spot.upd .badge{animation:pop .35s ease-out;transform-box:fill-box;transform-origin:center}
+.spot.goal .ring{stroke:var(--gold);stroke-width:5;fill:none;stroke-dasharray:6 6}
+.spot .ring{fill:none}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;background:var(--k);border:2.5px solid var(--b,transparent)}
+.legend .ln::before{border-radius:3px;height:6px;vertical-align:3px}
+.keys{font-size:13px}
+
+/* 表 */
+.side{display:grid;gap:14px}
+.side .card{padding:16px 18px}
+.side small{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+table{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:14px}
+td{white-space:nowrap}
+th{font-size:12px;color:var(--mute);text-align:left;font-weight:700;padding:0 6px}
+td{padding:6px;background:var(--off)}
+td:first-child{border-radius:10px 0 0 10px}
+td:last-child{border-radius:0 10px 10px 0;text-align:center}
+td.d{font:700 18px/1 var(--num);text-align:right;width:3.2em}
+td.from{font-size:13px;color:var(--mute)}
+tr.cand td{background:var(--candC)}
+tr.fixed td{background:var(--mintSoft)}
+tr.look td,tr.cur td,tr.upd td{box-shadow:inset 0 2.5px 0 var(--pink),inset 0 -2.5px 0 var(--pink)}
+tr.look td:first-child,tr.cur td:first-child,tr.upd td:first-child{box-shadow:inset 0 2.5px 0 var(--pink),inset 0 -2.5px 0 var(--pink),inset 2.5px 0 0 var(--pink)}
+tr.look td:last-child,tr.cur td:last-child,tr.upd td:last-child{box-shadow:inset 0 2.5px 0 var(--pink),inset 0 -2.5px 0 var(--pink),inset -2.5px 0 0 var(--pink)}
+tr.cur td{--pink:var(--berry)}
+tr.upd td.d{color:var(--pink)}
+.nums{display:flex;gap:18px}
+.nums b{font:700 30px/1 var(--num);color:var(--pink)}
+.nums span{font-size:13px;color:var(--mute)}
+
+.banner .k{font:700 1.4em/1 var(--num)}
+.banner .note{font-weight:500;font-size:16px;opacity:.9}
+.guess{display:flex;flex-wrap:wrap;gap:8px}
+.guess button{background:transparent;color:#fff;border-color:rgba(255,255,255,.6);min-height:38px;font-size:17px;font-family:var(--num)}
+.guess button[aria-pressed=true]{background:#fff;color:var(--berry);border-color:#fff}
+
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.how h3{margin:0 0 8px;font-size:20px;font-weight:900}
+.how p,.how ol{margin:0 0 10px;font-size:15px}
+.how ol{padding-left:1.3em}
+pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+.try{margin:0;padding-left:1.3em}
+.try li{margin:4px 0}
+
+@media(max-width:960px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div>
+    <a class="home-link" href="../">🏠 おうちにもどる</a>
+    <h1>ダイクストラ法</h1>
+    <p class="sub">道ごとに長さがちがう町で、おうちからいちばん近い道を探す。近いところから順に「確定」していくのがコツ。</p>
+  </div>
+  <div class="ctrl">
+    <label for="size">町の大きさ
+      <select id="size"><option value="3x2">小さい（6か所）</option><option value="3x3" selected>ふつう（9か所）</option><option value="4x3">大きい（12か所）</option></select>
+    </label>
+    <button id="newmap" type="button">新しい地図</button>
+    <label for="sp">速さ
+      <input id="sp" type="range" min="0" max="100" value="35">
+    </label>
+    <button id="back" type="button">1手戻る</button>
+    <button id="step" type="button">1手進む</button>
+    <button id="go" class="btn-main" type="button">スタート</button>
+    <button id="rs" type="button">リセット</button>
+  </div>
+</header>
+
+<main class="band wrap" style="padding-top:0">
+  <section class="card" aria-label="地図">
+    <div class="phase">
+      <span class="pill wait" id="ph">じゅんび</span>
+      <span class="say" id="say">道の上の数字が、その道の長さ。おうちからの距離は、はじめは 0 以外ぜんぶ「∞（まだわからない）」。</span>
+    </div>
+    <div class="calc" id="calc"></div>
+    <svg class="map" id="map" viewBox="0 0 1000 620" role="img" aria-label="町の地図"></svg>
+    <div class="legend">
+      <span style="--k:var(--candC)">候補（仮の距離がわかった）</span>
+      <span style="--k:var(--panel);--b:var(--pink)">いまくらべている</span>
+      <span style="--k:var(--mintSoft)">確定（もう変わらない）</span>
+      <span class="ln" style="--k:var(--berry)">どこから来たか</span>
+      <span class="ln" style="--k:var(--gold)">いちばん近い道</span>
+      <span class="keys">場所をクリックすると、目的地（🎯）を変えられるよ ／ Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <small>おうちからの距離の表</small>
+      <table>
+        <thead><tr><th>場所</th><th style="text-align:right">距離</th><th>どこから</th><th>確定</th></tr></thead>
+        <tbody id="tbl"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="nums">
+        <div><b id="nFix">0</b><span> か所 確定</span></div>
+        <div><b id="nUpd">0</b><span> 回 距離を更新</span></div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="banner" id="res" aria-live="polite"></div>
+
+<section class="band" aria-labelledby="howTitle">
+  <h2 id="howTitle">しくみをのぞいてみよう</h2>
+  <div class="how">
+    <article class="card">
+      <h3>2つの手順をくり返すだけ</h3>
+      <ol>
+        <li><b>確定する</b>：まだ確定していない場所の中で、<b>いちばん距離が小さい場所</b>をえらんで確定。そこより近い道は、もうありえないから。</li>
+        <li><b>となりを書きかえる</b>：確定した場所から出ている道を1本ずつ見て、「確定した場所の距離 ＋ 道の長さ」が、となりの今の距離より小さければ書きかえる。</li>
+      </ol>
+      <p>これを、ぜんぶ確定するまでくり返す。「どこから」の列をたどると、いちばん近い道がわかる。</p>
+    </article>
+    <article class="card">
+      <h3>迷路のおへやとのちがい</h3>
+      <p>迷路では1歩の長さがどれも同じだったので、幅優先探索で「近い順」に調べればよかった。</p>
+      <p>でも道の長さがバラバラだと、<b>線の本数が少ない道が近いとは限らない</b>。だから「線の本数」ではなく「距離」が小さい順に確定していく。これがダイクストラ法。</p>
+      <p>カーナビや乗りかえ案内の「最短ルート」も、この考え方がもとになっているよ。</p>
+    </article>
+    <article class="card">
+      <h3>Pythonで書くと</h3>
+<pre>import heapq
+
+def dijkstra(graph, start):
+    dist = {v: float("inf") for v in graph}
+    dist[start] = 0
+    heap = [(0, start)]
+    done = set()
+    while heap:
+        d, u = heapq.heappop(heap)  # いちばん近い場所
+        if u in done:
+            continue
+        done.add(u)                 # 確定！
+        for v, w in graph[u]:       # となりを見る
+            if d + w &lt; dist[v]:
+                dist[v] = d + w     # 書きかえ
+                heapq.heappush(heap, (dist[v], v))
+    return dist</pre>
+      <p style="margin-top:8px;font-size:13px;color:var(--mute)">「いちばん近い場所」を取り出すのに、ヒープソートのおへやで見た「ヒープ」を使っているよ。</p>
+    </article>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin:0 0 6px;font-size:20px;font-weight:900">ためしてみよう</h3>
+    <ol class="try">
+      <li>確定する順番を見てみよう。おうちからの距離は、確定するたびに小さい → 大きいの順になっている？</li>
+      <li>一度確定した場所の距離が、あとで書きかわることはある？ どうして？</li>
+      <li>終わったあと、いろいろな場所をクリックして目的地を変えてみよう。金色の道は、いつも「どこから」の列をたどったものになっている？</li>
+      <li>「線の本数がいちばん少ない道」と「いちばん近い道」がちがう地図をさがしてみよう（「新しい地図」で何回か）。</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="foot">アルゴリズムのおへや ・ 3F グラフ</footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const PLACES = ["☕|カフェ", "🌳|こうえん", "🥐|パン屋", "📚|図書館", "🚉|駅", "💐|花屋", "🏫|学校", "🐠|水族館", "📖|本屋", "🎡|ゆうえんち"];
+let seed = 3, timer = null, nodes = [], edges = [], adj = [], goal = 0;
+let S, gen, pending, steps = 0, quiet = false, flash = {}, done = false, guess = null, answer = 0, opts = [];
+const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+/* ---------- 地図づくり ---------- */
+function makeMap() {
+  const [cols, rows] = $("#size").value.split("x").map(Number);
+  const W = 1000, H = rows === 2 ? 520 : 760, mx = 110, my = 110;
+  $("#map").setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const dx = (W - mx * 2) / (cols - 1), dy = (H - my * 2) / (rows - 1);
+  const pl = PLACES.slice();
+  for (let i = pl.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [pl[i], pl[j]] = [pl[j], pl[i]]; }
+  nodes = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const i = r * cols + c, last = i === cols * rows - 1;
+    const [emo, nm] = i === 0 ? ["🏠", "おうち"] : last ? ["🍰", "ケーキ屋"] : pl.pop().split("|");
+    const jx = (i === 0 || last) ? 0 : (rand() - .5) * dx * .22, jy = (i === 0 || last) ? 0 : (rand() - .5) * dy * .2;
+    nodes.push({ x: mx + c * dx + jx, y: my + r * dy + jy, emo, nm });
+  }
+  let es = [];
+  const id = (r, c) => r * cols + c;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    if (c < cols - 1) es.push([id(r, c), id(r, c + 1)]);
+    if (r < rows - 1) es.push([id(r, c), id(r + 1, c)]);
+    if (r < rows - 1 && c < cols - 1) {
+      const t = rand();
+      if (t < .35) es.push([id(r, c), id(r + 1, c + 1)]);
+      else if (t < .7) es.push([id(r, c + 1), id(r + 1, c)]);
+    }
+  }
+  // つながりを保ったまま、いくつかの道をなくす
+  for (let k = es.length - 1; k >= 0; k--) {
+    if (rand() < .22) { const keep = es.splice(k, 1)[0]; if (!connected(es)) es.splice(k, 0, keep); }
+  }
+  edges = es.map(([a, b]) => ({ a, b, w: 1 + Math.floor(rand() * 9) }));
+  adj = nodes.map(() => []);
+  edges.forEach((e, k) => { adj[e.a].push(k); adj[e.b].push(k); });
+  adj.forEach((L, u) => L.sort((p, q) => other(edges[p], u) - other(edges[q], u)));
+  goal = nodes.length - 1;
+}
+function connected(es) {
+  const n = nodes.length, g = Array.from({ length: n }, () => []);
+  for (const [a, b] of es) { g[a].push(b); g[b].push(a); }
+  const seen = new Set([0]), st = [0];
+  while (st.length) for (const v of g[st.pop()]) if (!seen.has(v)) { seen.add(v); st.push(v); }
+  return seen.size === n;
+}
+const other = (e, u) => e.a === u ? e.b : e.a;
+
+/* ---------- 答えを先に計算（予想用） ---------- */
+function solve() {
+  const n = nodes.length, D = Array(n).fill(Infinity), F = Array(n).fill(false);
+  D[0] = 0;
+  for (;;) {
+    let u = -1;
+    for (let i = 0; i < n; i++) if (!F[i] && D[i] < Infinity && (u < 0 || D[i] < D[u])) u = i;
+    if (u < 0) break;
+    F[u] = true;
+    for (const k of adj[u]) { const e = edges[k], v = other(e, u); if (D[u] + e.w < D[v]) D[v] = D[u] + e.w; }
+  }
+  return D;
+}
+function fewestEdges(t) {  // 線の本数がいちばん少ない道（同じ本数なら近い方）
+  const n = nodes.length, hop = Array(n).fill(Infinity), dist = Array(n).fill(Infinity), q = [0];
+  hop[0] = 0; dist[0] = 0;
+  while (q.length) {
+    const u = q.shift();
+    for (const k of adj[u]) {
+      const e = edges[k], v = other(e, u);
+      if (hop[v] === Infinity) { hop[v] = hop[u] + 1; dist[v] = dist[u] + e.w; q.push(v); }
+      else if (hop[v] === hop[u] + 1 && dist[u] + e.w < dist[v]) dist[v] = dist[u] + e.w;
+    }
+  }
+  return { hop: hop[t], dist: dist[t] };
+}
+
+/* ---------- ダイクストラ法（1手ごとに知らせる） ---------- */
+function* dijkstra() {
+  const n = nodes.length;
+  for (;;) {
+    const cand = [];
+    for (let i = 0; i < n; i++) if (!S.F[i] && S.D[i] < Infinity) cand.push(i);
+    if (!cand.length) break;
+    let u = cand[0];
+    for (const i of cand) if (S.D[i] < S.D[u]) u = i;
+    yield { t: "look", cand, u };
+    yield { t: "fix", u };
+    for (const k of adj[u]) {
+      const e = edges[k], v = other(e, u);
+      if (S.F[v]) continue;
+      const nd = S.D[u] + e.w;
+      yield { t: "rlook", u, v, k, nd };
+      yield nd < S.D[v] ? { t: "upd", u, v, k, nd } : { t: "keep", u, v, k, nd };
+    }
+  }
+  yield { t: "end" };
+}
+const STEP = new Set(["look", "fix", "rlook", "upd", "keep"]);
+const nm = i => `${nodes[i].emo}${nodes[i].nm}`;
+const fmt = d => d === Infinity ? "∞" : d;
+
+function fresh() {
+  const n = nodes.length;
+  const D = Array(n).fill(Infinity); D[0] = 0;
+  return { D, P: Array(n).fill(-1), F: Array(n).fill(false), cur: -1, nFix: 0, nUpd: 0 };
+}
+function phase(t, html, calc = "") { const ph = $("#ph"); ph.className = "pill"; ph.textContent = t; $("#say").innerHTML = html; $("#calc").innerHTML = calc; }
+function apply(e) {
+  if (e.t === "look") {
+    flash.nodes = Object.fromEntries(e.cand.map(i => [i, "look"]));
+    flash.nodes[e.u] = "look pick";
+    const list = e.cand.map(i => `${nm(i)} ${fmt(S.D[i])}`).join("、");
+    phase("🔍 いちばん近いのは？", `まだ確定していない候補（${list}）の中で、いちばん距離が小さいのは <b>${nm(e.u)}</b>`);
+  } else if (e.t === "fix") {
+    S.F[e.u] = true; S.cur = e.u; S.nFix++;
+    flash.nodes = { [e.u]: "cur" };
+    phase("✅ 確定", `<b>${nm(e.u)}</b> までの距離は <b>${S.D[e.u]}</b> で確定！ ほかの道を通っても、これより近くはならない`);
+  } else if (e.t === "rlook") {
+    flash.nodes = { [e.u]: "cur", [e.v]: "look" }; flash.road = e.k;
+    const w = edges[e.k].w, old = S.D[e.v];
+    const sign = e.nd < old ? `<span class="lt">&lt;</span>` : `<span class="ge">≧</span>`;
+    phase("🔍 くらべる", `${nm(e.u)} を通って ${nm(e.v)} へ行くと？ いまの ${nm(e.v)} の距離とくらべる`,
+      `${S.D[e.u]} ＋ ${w} ＝ ${e.nd}　${sign}　${fmt(old)}`);
+  } else if (e.t === "upd") {
+    const old = S.D[e.v];
+    S.D[e.v] = e.nd; S.P[e.v] = e.u; S.nUpd++;
+    flash.nodes = { [e.u]: "cur", [e.v]: "upd" }; flash.road = e.k;
+    phase("✏️ 書きかえ", `${e.nd} の方が近いので、${nm(e.v)} の距離を <b>${fmt(old)} → ${e.nd}</b> に書きかえ。「どこから」は ${nm(e.u)}`);
+  } else if (e.t === "keep") {
+    flash.nodes = { [e.u]: "cur", [e.v]: "look" }; flash.road = e.k;
+    phase("👍 そのまま", `${e.nd} は今の ${fmt(S.D[e.v])} より近くないので、${nm(e.v)} はそのまま`);
+  }
+}
+
+/* ---------- 画面 ---------- */
+function pathTo(t) { const p = []; if (!S.F[t]) return p; for (let x = t; x !== -1; x = S.P[x]) p.push(x); return p.reverse(); }
+function build() {
+  let s = "";
+  edges.forEach((e, k) => { const A = nodes[e.a], B = nodes[e.b]; s += `<line class="road" data-k="${k}" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>`; });
+  edges.forEach((e, k) => { const A = nodes[e.a], B = nodes[e.b]; s += `<g class="wt" data-k="${k}"><circle cx="${(A.x + B.x) / 2}" cy="${(A.y + B.y) / 2}" r="19"/><text x="${(A.x + B.x) / 2}" y="${(A.y + B.y) / 2}">${e.w}</text></g>`; });
+  nodes.forEach((p, i) => {
+    s += `<g class="spot" data-i="${i}"><circle class="ring" cx="${p.x}" cy="${p.y}" r="48"/>` +
+      `<circle class="body" cx="${p.x}" cy="${p.y}" r="38"/><text class="emo" x="${p.x}" y="${p.y + 2}">${p.emo}</text>` +
+      `<text class="nm" x="${p.x}" y="${p.y + 64}">${p.nm}</text>` +
+      `<g class="badge"><rect x="${p.x - 26}" y="${p.y - 74}" width="52" height="30" rx="15"/><text x="${p.x}" y="${p.y - 58}"></text></g></g>`;
+  });
+  $("#map").innerHTML = s;
+  $("#tbl").innerHTML = nodes.map((p, i) => `<tr data-i="${i}"><td>${p.emo} ${p.nm}</td><td class="d"></td><td class="from"></td><td></td></tr>`).join("");
+}
+function paint() {
+  const path = done || S.F[goal] ? pathTo(goal) : [];
+  const onPath = new Set(); for (let j = 1; j < path.length; j++) onPath.add(edgeKey(path[j - 1], path[j]));
+  document.querySelectorAll("#map .road").forEach(el => {
+    const k = +el.dataset.k, e = edges[k];
+    const tree = S.P[e.a] === e.b || S.P[e.b] === e.a;
+    let c = "road";
+    if (onPath.has(k)) c += " path"; else if (flash.road === k) c += " look"; else if (tree) c += " tree";
+    el.setAttribute("class", c);
+  });
+  document.querySelectorAll("#map .wt").forEach(el => {
+    const k = +el.dataset.k;
+    el.setAttribute("class", "wt" + (onPath.has(k) ? " path" : flash.road === k ? " look" : ""));
+  });
+  const fl = flash.nodes || {};
+  document.querySelectorAll("#map .spot").forEach(el => {
+    const i = +el.dataset.i;
+    let c = "spot" + (S.F[i] ? " fixed" : S.D[i] < Infinity ? " cand" : "") + (i === goal ? " goal" : "");
+    if (fl[i]) c += " " + fl[i];
+    el.setAttribute("class", c);
+    el.querySelector(".badge text").textContent = fmt(S.D[i]);
+  });
+  [...$("#tbl").children].forEach(tr => {
+    const i = +tr.dataset.i;
+    tr.className = (S.F[i] ? "fixed" : S.D[i] < Infinity ? "cand" : "") + (fl[i] ? " " + fl[i] : "");
+    tr.children[1].textContent = fmt(S.D[i]);
+    tr.children[2].textContent = S.P[i] >= 0 ? nodes[S.P[i]].emo + nodes[S.P[i]].nm : (i === 0 ? "スタート" : "");
+    tr.children[3].textContent = S.F[i] ? "✔" : "";
+  });
+  $("#nFix").textContent = S.nFix; $("#nUpd").textContent = S.nUpd;
+}
+function edgeKey(a, b) { return edges.findIndex(e => (e.a === a && e.b === b) || (e.a === b && e.b === a)); }
+
+/* ---------- 進め方 ---------- */
+function nextEv() { const r = gen.next(); return r.done ? null : r.value; }
+function tick() {
+  if (done) return false;
+  steps++; flash = {};
+  let e = pending || nextEv(); pending = null;
+  while (e && !STEP.has(e.t)) { apply(e); e = nextEv(); }
+  if (e) { apply(e); const f = nextEv(); if (f && f.t !== "end") pending = f; }
+  if (!pending) { finish(); if (!quiet) paint(); return false; }
+  if (!quiet) paint();
+  return true;
+}
+function finish() {
+  done = true; stop(); flash = {}; S.cur = -1;
+  $("#ph").className = "pill ok"; $("#ph").textContent = "✨ ぜんぶ確定！";
+  $("#say").innerHTML = "どの場所も、おうちからのいちばん近い距離がわかったよ。場所をクリックすると、そこまでの道が金色になる。";
+  $("#calc").innerHTML = "";
+  showResult();
+  $("#go").textContent = "もう一度";
+}
+function showResult() {
+  const p = pathTo(goal), d = S.D[goal], fe = fewestEdges(goal);
+  const route = p.map(i => nodes[i].emo).join(" → ");
+  let hit = "";
+  if (guess !== null && goal === nodes.length - 1) hit = guess === answer ? "予想あたり！ 🎉　" : "予想はずれ…！　";
+  const cmp = fe.dist > d
+    ? `線の本数がいちばん少ない道（${fe.hop}本）だと距離 ${fe.dist}。本数が少なくても近いとは限らない！`
+    : `今回は、線の本数がいちばん少ない道（${fe.hop}本）も同じ距離 ${d} だった`;
+  $("#res").innerHTML = `<span>${hit}${nm(goal)} まで <span class="k">${d}</span></span><span>${route}</span><span class="note">${cmp}</span>`;
+}
+function showGuess() {
+  $("#res").innerHTML = `<span>🏠おうち → 🍰ケーキ屋、いちばん近い道の距離は？</span><span class="guess">` +
+    opts.map(v => `<button type="button" data-g="${v}" aria-pressed="${guess === v}">${v}</button>`).join("") + `</span>`;
+}
+function makeOpts() {
+  answer = solve()[nodes.length - 1];
+  const fe = fewestEdges(nodes.length - 1).dist;
+  const set = new Set([answer]);
+  if (fe !== answer) set.add(fe);
+  const ds = [-4, -3, -2, 2, 3, 4, 5];
+  while (set.size < 3) { const d = ds[Math.floor(rand() * ds.length)]; if (answer + d > 0) set.add(answer + d); }
+  opts = [...set].sort((a, b) => a - b);
+}
+function reset() {
+  stop();
+  S = fresh(); gen = dijkstra(); pending = null; steps = 0; flash = {}; done = false;
+  build();
+  $("#ph").className = "pill wait"; $("#ph").textContent = "じゅんび";
+  $("#say").innerHTML = "道の上の数字が、その道の長さ。おうちからの距離は、はじめは 0 以外ぜんぶ「∞（まだわからない）」。";
+  $("#calc").innerHTML = "";
+  $("#go").textContent = "スタート";
+  paint(); showGuess();
+}
+function back() {
+  stop();
+  if (steps === 0) return;
+  const t = steps - 1;
+  reset();
+  quiet = true; for (let i = 0; i < t; i++) tick(); quiet = false;
+  paint();
+  if (t > 0) $("#res").innerHTML = (guess !== null ? `<span>予想：${guess}</span>` : "") + "<span>1手ずつ見てみよう</span>";
+  $("#go").textContent = t ? "再開" : "スタート";
+}
+const delay = () => Math.round(1800 * Math.pow(0.955, +$("#sp").value)) + 20;
+function loop() { if (tick()) timer = setTimeout(loop, delay()); }
+function stop() { clearTimeout(timer); timer = null; }
+function toggle() {
+  if (done) { goal = nodes.length - 1; reset(); }
+  if (steps === 0 && !timer) $("#res").innerHTML = guess !== null ? `<span>予想：${guess}　スタート！</span>` : "<span>スタート！</span>";
+  if (timer) { stop(); $("#go").textContent = "再開"; }
+  else { $("#go").textContent = "一時停止"; loop(); }
+}
+function newMap() { makeMap(); makeOpts(); guess = null; reset(); }
+
+$("#go").addEventListener("click", toggle);
+$("#step").addEventListener("click", () => {
+  stop();
+  if (!done) { if (steps === 0) $("#res").innerHTML = "<span>1手ずつ進めてみよう</span>"; $("#go").textContent = "再開"; tick(); }
+});
+$("#back").addEventListener("click", back);
+$("#rs").addEventListener("click", () => { goal = nodes.length - 1; reset(); });
+$("#size").addEventListener("change", newMap);
+$("#newmap").addEventListener("click", newMap);
+$("#res").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; guess = +b.dataset.g; showGuess(); });
+$("#map").addEventListener("click", e => {
+  const g = e.target.closest(".spot"); if (!g) return;
+  goal = +g.dataset.i;
+  paint();
+  if (done) showResult();
+});
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,select")) return;
+  if (e.target.matches("button") && e.code === "Space") return;
+  if (e.code === "Space") { e.preventDefault(); toggle(); }
+  else if (e.key === "ArrowRight") $("#step").click();
+  else if (e.key === "ArrowLeft") back();
+  else if (e.key === "r" || e.key === "R") { goal = nodes.length - 1; reset(); }
+});
+
+newMap();
+}
+</script>
+</body>
+</html>
