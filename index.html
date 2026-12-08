@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>アルゴリズムのおへや</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="common/style.css">
+<style>
+/* ---------- 玄関ページだけのデザイン ---------- */
+.hello{display:flex;align-items:center;gap:18px}
+.hello svg{width:clamp(56px,7vw,84px);height:auto;flex:none}
+.progress{text-align:right}
+.progress b{font:700 clamp(32px,4vw,48px)/1 var(--num);color:var(--pink)}
+.progress small{color:var(--mute);font-size:14px}
+
+/* おうち */
+.house{max-width:1100px;margin:0 auto}
+.roof{display:block;width:100%;height:auto;margin-bottom:-2px}
+.body{background:var(--panel);border:3px solid var(--line);border-top:0;border-radius:0 0 var(--round) var(--round);
+  box-shadow:0 8px 0 var(--line);overflow:hidden}
+
+/* フロア */
+.floor{display:grid;grid-template-columns:150px minmax(0,1fr);border-bottom:3px dashed var(--line)}
+.floor:last-child{border-bottom:0}
+.plate{background:var(--off);padding:18px 16px;display:flex;flex-direction:column;justify-content:center;gap:2px;
+  border-right:3px dashed var(--line)}
+.plate .fno{font:700 34px/1 var(--num);color:var(--berry)}
+.plate .fname{font-weight:900;font-size:18px}
+.plate .fdesc{font-size:13px;color:var(--mute);line-height:1.4}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;padding:20px}
+
+/* ドア（おへやの入口） */
+.door{position:relative;display:flex;flex-direction:column;gap:6px;min-height:170px;padding:38px 20px 16px;
+  border-radius:80px 80px 16px 16px;border:2.5px solid var(--line);background:var(--bg);color:var(--ink);text-decoration:none;
+  transition:transform .15s,box-shadow .15s}
+.door::after{content:"";position:absolute;right:16px;top:52%;width:11px;height:11px;border-radius:50%;background:var(--line)}
+.door b{font-size:17px;line-height:1.35;padding-right:10px}
+.door small{font-size:13px;color:var(--mute);line-height:1.5;padding-right:14px}
+.door .tag{margin-top:auto}
+
+.door.open{background:var(--pinkSoft);border-color:var(--pink);box-shadow:0 5px 0 color-mix(in srgb,var(--pink) 45%,transparent)}
+.door.open::after{background:var(--pink)}
+.door.open:hover{transform:translateY(-4px);box-shadow:0 9px 0 color-mix(in srgb,var(--pink) 45%,transparent)}
+.door.open .tag{color:var(--berry);font-weight:900}
+.door.soon{border-style:dashed;opacity:.75}
+.door.soon .tag{font-size:13px;color:var(--mute)}
+
+/* 地面 */
+.ground{height:18px;margin:0 -12px;border-radius:999px;background:var(--mintSoft);border:2.5px solid color-mix(in srgb,var(--mint) 40%,transparent);margin-top:-6px;position:relative;z-index:-1}
+
+.howto{max-width:1100px;margin:28px auto 0;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;color:var(--mute);font-size:14px}
+
+@media(max-width:640px){
+  .floor{grid-template-columns:1fr}
+  .plate{flex-direction:row;align-items:baseline;justify-content:flex-start;gap:10px;border-right:0;border-bottom:3px dashed var(--line);padding:12px 16px}
+  .plate .fdesc{display:none}
+  .rooms{padding:16px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .door{min-height:150px}
+}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div class="hello">
+    <!-- ちいさなおうちのマーク -->
+    <svg viewBox="0 0 80 80" aria-hidden="true">
+      <path d="M10 38 L40 12 L70 38" fill="none" stroke="var(--berry)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="18" y="36" width="44" height="34" rx="8" fill="var(--panel)" stroke="var(--berry)" stroke-width="5"/>
+      <path d="M33 70 V54 a7 7 0 0 1 14 0 V70" fill="var(--pink)"/>
+      <circle cx="40" cy="44" r="3" fill="var(--pink)"/>
+    </svg>
+    <div>
+      <h1>アルゴリズムのおへや</h1>
+      <p class="sub">大学で習うアルゴリズムを、目で見て・予想して・数えて、直感でわかるようになるおうち。</p>
+    </div>
+  </div>
+  <div class="progress">
+    <small>できあがったおへや</small><br>
+    <b id="done">0</b><small> / <span id="all">0</span> へや</small>
+  </div>
+</header>
+
+<main class="band">
+  <div class="house">
+    <!-- やね -->
+    <svg class="roof" viewBox="0 0 1000 150" preserveAspectRatio="none" aria-hidden="true">
+      <rect x="760" y="18" width="56" height="80" rx="10" fill="var(--berry)"/>
+      <path d="M500 8 Q512 8 522 16 L990 140 Q998 148 986 150 L14 150 Q2 148 10 140 L478 16 Q488 8 500 8Z" fill="var(--berry)"/>
+      <path d="M500 40 L880 140 L120 140Z" fill="var(--head)"/>
+    </svg>
+    <div class="body" id="floors"></div>
+    <div class="ground"></div>
+  </div>
+
+  <p class="howto">
+    <span class="pill">ピンクのドア</span>あそべるおへや
+    <span class="pill" style="background:var(--off);color:var(--mute)">点線のドア</span>じゅんびちゅう
+    <span>はじめての人は 1F からどうぞ</span>
+  </p>
+</main>
+
+<footer class="foot">アルゴリズムのおへや ・ satsumaimo-chamcham555</footer>
+
+<script>
+/* =========================================================
+   おへやの一覧
+   ・新しいおへやができたら、そのおへやに href: "フォルダ名/" を書き足すだけ
+   ・href があるおへや ＝ ピンクのドア（あそべる）
+   ・href がないおへや ＝ 点線のドア（じゅんびちゅう）
+   ・上に書いたフロアほど、おうちの上の階に表示される
+   ========================================================= */
+const FLOORS = [
+  { no: "屋根裏", name: "おまけ", desc: "ちょっと発展",
+    rooms: [
+      { name: "計算量くらべ", desc: "n を大きくすると、回数はどう増える？" },
+      { name: "文字列探索（KMP法）", desc: "ずらし方をくふうして速く見つける" },
+      { name: "Union-Find", desc: "グループ分けをすばやく管理する" },
+    ]},
+  { no: "4F", name: "動的計画法", desc: "小さな答えをメモして使い回す",
+    rooms: [
+      { name: "ナップサック問題", desc: "重さの制限内で、価値をいちばん大きく" },
+      { name: "最長共通部分列（LCS）", desc: "2つの文字列の「共通部分」を表で探す" },
+    ]},
+  { no: "3F", name: "グラフ", desc: "点と線でつながった世界をたどる",
+    rooms: [
+      { name: "幅優先・深さ優先探索", desc: "迷路を「広く」たどるか「深く」たどるか" },
+      { name: "ダイクストラ法", desc: "いちばん近い道から順に確定していく" },
+      { name: "最小全域木", desc: "プリム法・クラスカル法で、全部を安くつなぐ" },
+    ]},
+  { no: "2F", name: "整列", desc: "バラバラを小さい順に並べる",
+    rooms: [
+      { name: "バブル・選択・挿入ソート", desc: "基本の3つを同時に走らせてくらべる" },
+      { name: "マージソート", desc: "半分に分けて、きれいに合体させる" },
+      { name: "クイックソート", desc: "基準より小さい・大きいでふり分ける" },
+      { name: "ヒープソート", desc: "いちばん大きいものを木で取り出す" },
+    ]},
+  { no: "1F", name: "探索", desc: "たくさんの中から目当てを見つける",
+    rooms: [
+      { name: "線形探索 vs 二分探索", desc: "端から順に？ 真ん中から半分に？ 同時にスタート！", href: "linear-binary/" },
+      { name: "二分探索木", desc: "小さいのは左、大きいのは右にしまう木" },
+      { name: "ハッシュ法", desc: "計算で「しまう場所」を一発で決める" },
+    ]},
+];
+
+/* ---------- ここから下は表示のしくみ（さわらなくてOK） ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+let done = 0, all = 0;
+document.getElementById("floors").innerHTML = FLOORS.map(f => `
+  <section class="floor" aria-label="${esc(f.no)} ${esc(f.name)}">
+    <div class="plate">
+      <span class="fno">${esc(f.no)}</span>
+      <span class="fname">${esc(f.name)}</span>
+      <span class="fdesc">${esc(f.desc)}</span>
+    </div>
+    <div class="rooms">
+      ${f.rooms.map(r => {
+        all++;
+        if (r.href) {
+          done++;
+          return `<a class="door open" href="${esc(r.href)}"><b>${esc(r.name)}</b><small>${esc(r.desc)}</small><span class="tag">はいる →</span></a>`;
+        }
+        return `<div class="door soon"><b>${esc(r.name)}</b><small>${esc(r.desc)}</small><span class="tag">じゅんびちゅう…</span></div>`;
+      }).join("")}
+    </div>
+  </section>`).join("");
+document.getElementById("done").textContent = done;
+document.getElementById("all").textContent = all;
+</script>
+</body>
+</html>
