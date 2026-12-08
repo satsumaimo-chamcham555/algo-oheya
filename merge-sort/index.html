@@ -30,7 +30,9 @@
 .cell.empty{background:transparent;border-style:dashed;color:transparent}
 .cell.used{opacity:.2}
 .cell.ok{background:var(--mintSoft);border-color:color-mix(in srgb,var(--mint) 45%,transparent)}
-.cell.cmp{background:var(--pinkSoft);border-color:var(--pink);border-width:2.5px;transform:translateY(-3px)}
+.cell.cmp{background:var(--pinkSoft);border:3px solid var(--pink);color:var(--ink);transform:translateY(-5px);box-shadow:0 5px 0 color-mix(in srgb,var(--pink) 35%,transparent);opacity:1}
+.cell.look{animation:look .35s ease-out}
+@keyframes look{0%{transform:translateY(0) scale(1)}60%{transform:translateY(-7px) scale(1.12)}100%{transform:translateY(-5px) scale(1)}}
 .cell.win{background:var(--pink);color:#fff;border-color:var(--pink)}
 .cell.put{background:var(--berry);color:#fff;border-color:var(--berry);transform:scale(1.08)}
 .tree.n32 .cell{border-radius:6px}
@@ -110,8 +112,7 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
     </div>
     <div class="tree" id="tree"></div>
     <div class="legend">
-      <span style="--k:var(--pinkSoft);--b:var(--pink)">先頭どうしをくらべる</span>
-      <span style="--k:var(--pink)">小さい方</span>
+      <span style="--k:var(--pinkSoft);--b:var(--pink)">いまくらべている先頭どうし</span>
       <span style="--k:var(--berry)">上の段へ移した</span>
       <span style="--k:var(--mintSoft)">そろった列</span>
       <span class="keys">Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
@@ -235,6 +236,7 @@ function* mergeSort(lo, hi, d) {
   const c = rows[d + 1];
   let i = lo, j = mid, w = lo;
   while (i < mid && j < hi) {
+    yield { t: "look", cmp: [i, j], d };
     const f = c[i].v <= c[j].v ? i : j;
     yield { t: "take", cmp: [i, j], from: f, to: w, d };
     if (f === i) i++; else j++;
@@ -244,7 +246,7 @@ function* mergeSort(lo, hi, d) {
   while (j < hi) { yield { t: "take", cmp: null, from: j, to: w, d }; j++; w++; }
   yield { t: "mdone", lo, hi, d };
 }
-const STEP = new Set(["split", "take"]);
+const STEP = new Set(["split", "look", "take"]);
 
 /* ---------- 画面 ---------- */
 function buildTree() {
@@ -291,13 +293,17 @@ function apply(e) {
     rows[e.d][e.lo].st = "ok";
   } else if (e.t === "mstart") {
     for (let i = e.lo; i < e.hi; i++) rows[e.d][i] = { v: null, st: "empty" };
+  } else if (e.t === "look") {
+    const c = rows[e.d + 1], [a, b] = e.cmp;
+    k++;
+    setFlash(e.d + 1, a, "cmp look"); setFlash(e.d + 1, b, "cmp look");
+    phase("join", `左の列の先頭 <b>${c[a].v}</b> と、右の列の先頭 <b>${c[b].v}</b> をくらべる…`);
   } else if (e.t === "take") {
     const c = rows[e.d + 1], v = c[e.from].v;
     if (e.cmp) {
-      k++;
       const [a, b] = e.cmp, o = e.from === a ? b : a;
-      setFlash(e.d + 1, o, "cmp"); setFlash(e.d + 1, e.from, "win");
-      phase("join", `先頭どうし <b>${c[a].v}</b> と <b>${c[b].v}</b> をくらべる → 小さい <b>${v}</b> を上へ`);
+      setFlash(e.d + 1, o, "cmp");
+      phase("join", `<b>${v}</b> の方が小さいので、上の段へ。<b>${c[o].v}</b> はそのまま残って、次もくらべる`);
     } else {
       phase("join", `片方がなくなったので、残りの <b>${v}</b> はくらべずにそのまま上へ`);
     }
