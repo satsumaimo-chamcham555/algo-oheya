@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ナップサック問題 ― アルゴリズムのおへや</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+:root{--gold:light-dark(#ffc94d,#e0a92a);--noC:light-dark(#d9ccf7,#4d3d72);--no:light-dark(#7a5bd0,#c3a8f5)}
+.phase{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:6px;min-height:40px}
+.phase .pill{font-size:15px;padding:4px 14px;background:var(--berry);color:#fff}
+.phase .pill.wait{background:var(--pinkSoft);color:var(--berry)}
+.phase .pill.ok{background:var(--mint);color:#fff}
+.say{color:var(--mute);font-size:16px}
+.say b{color:var(--ink)}
+.calc{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;min-height:46px;margin:6px 0 12px;font-weight:700}
+.calc .opt{border-radius:14px;padding:6px 14px;font-size:16px;background:var(--off);border:2.5px solid var(--line)}
+.calc .opt b{font:700 22px/1 var(--num);margin-left:4px}
+.calc .opt.a{border-color:var(--no);background:var(--noC)}
+.calc .opt.b{border-color:var(--pink);background:var(--pinkSoft)}
+.calc .opt.win{box-shadow:0 0 0 3px var(--gold)}
+.calc .arrow{font-size:18px;color:var(--mute)}
+.calc .res{font:700 26px/1 var(--num);color:var(--berry)}
+
+/* 品物 */
+.items{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.item{display:grid;grid-template-columns:auto auto;gap:0 10px;align-items:center;background:var(--panel);border:2.5px solid var(--line);border-radius:20px;padding:8px 14px 8px 10px;transition:transform .15s}
+.item .e{grid-row:span 2;font-size:34px;line-height:1}
+.item .n{font-weight:900;font-size:15px}
+.item .s{font-size:13px;color:var(--mute);white-space:nowrap}
+.item .s b{font:700 16px var(--num);color:var(--ink)}
+.item.now{border-color:var(--pink);background:var(--pinkSoft);transform:translateY(-3px)}
+.item.in{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 30%,var(--panel))}
+.item.out{opacity:.45}
+
+/* 表 */
+.tblwrap{overflow-x:auto;padding-bottom:4px}
+table.dp{border-collapse:separate;border-spacing:3px;margin:0 auto;font-family:var(--num)}
+.dp th{font-size:13px;color:var(--mute);font-weight:700;padding:2px 4px;white-space:nowrap}
+.dp th.rowh{text-align:right;font-family:var(--font);font-size:13px}
+.dp th.rowh span{font-size:20px;vertical-align:-3px}
+.dp th.cur{color:var(--berry)}
+.dp td{width:clamp(30px,4.6vw,48px);height:clamp(30px,4.2vw,44px);text-align:center;border-radius:10px;background:var(--off);border:2px solid var(--line);
+  font-weight:700;font-size:clamp(13px,1.6vw,19px);transition:background .15s,transform .15s}
+.dp td.empty{color:transparent;background:transparent;border-style:dashed}
+.dp td.a{border-color:var(--no);background:var(--noC);border-width:3px}
+.dp td.b{border-color:var(--pink);background:var(--pinkSoft);border-width:3px}
+.dp td.cur{border-color:var(--berry);border-width:3px;transform:scale(1.08)}
+.dp td.wrote{background:var(--berry);color:#fff;border-color:var(--berry);transform:scale(1.1)}
+.dp td.tr{background:var(--gold);border-color:var(--gold)}
+.dp td.tlook{box-shadow:0 0 0 3px var(--pink)}
+.dp td.best{box-shadow:0 0 0 3px var(--gold)}
+.axis{font-size:13px;color:var(--mute);text-align:center;margin-bottom:4px}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:12px}
+.legend span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;background:var(--k);border:2.5px solid var(--b,transparent)}
+.keys{font-size:13px}
+
+/* 袋 */
+.bagrow{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.side{display:grid;gap:14px}
+.side .card{padding:16px 18px}
+.side small{display:block;font-size:13px;color:var(--mute);margin-bottom:8px}
+.bag{display:flex;flex-wrap:wrap;gap:6px;min-height:44px;font-size:30px}
+.bag em{font-style:normal;font-size:14px;color:var(--mute);align-self:center}
+.meter{height:14px;border-radius:999px;background:var(--off);overflow:hidden;margin-top:8px;border:2px solid var(--line)}
+.meter i{display:block;height:100%;background:var(--gold);width:0;transition:width .2s}
+.nums{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px}
+.nums b{font:700 28px/1 var(--num);color:var(--pink)}
+.nums span{font-size:13px;color:var(--mute)}
+
+.banner .k{font:700 1.4em/1 var(--num)}
+.banner .note{font-weight:500;font-size:16px;opacity:.9}
+.guess{display:flex;flex-wrap:wrap;gap:8px}
+.guess button{background:transparent;color:#fff;border-color:rgba(255,255,255,.6);min-height:38px;font-size:17px;font-family:var(--num)}
+.guess button[aria-pressed=true]{background:#fff;color:var(--berry);border-color:#fff}
+
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.how h3{margin:0 0 8px;font-size:20px;font-weight:900}
+.how p,.how ol{margin:0 0 10px;font-size:15px}
+.how ol{padding-left:1.3em}
+pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+.try{margin:0;padding-left:1.3em}
+.try li{margin:4px 0}
+@media(max-width:960px){.bagrow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div>
+    <a class="home-link" href="../">🏠 おうちにもどる</a>
+    <h1>ナップサック問題</h1>
+    <p class="sub">ピクニックの袋に入る重さには限りがある。どのおやつを詰めると「うれしさ」の合計がいちばん大きくなる？</p>
+  </div>
+  <div class="ctrl">
+    <label for="cnt">品物の数
+      <select id="cnt"><option>4</option><option selected>5</option><option>6</option></select>
+    </label>
+    <label for="cap">袋の大きさ
+      <select id="cap"><option>7</option><option selected>10</option><option>12</option></select>
+    </label>
+    <button id="newset" type="button">品物をかえる</button>
+    <label for="sp">速さ
+      <input id="sp" type="range" min="0" max="100" value="45">
+    </label>
+    <button id="back" type="button">1手戻る</button>
+    <button id="step" type="button">1手進む</button>
+    <button id="row" type="button">1行進む</button>
+    <button id="go" class="btn-main" type="button">スタート</button>
+    <button id="rs" type="button">リセット</button>
+  </div>
+</header>
+
+<main class="band" style="padding-top:0">
+  <div class="bagrow">
+    <section class="card" aria-label="表">
+      <div class="items" id="items"></div>
+      <div class="phase">
+        <span class="pill wait" id="ph">じゅんび</span>
+        <span class="say" id="say"></span>
+      </div>
+      <div class="calc" id="calc"></div>
+      <div class="axis">→ 袋の大きさ（入れていい重さ）</div>
+      <div class="tblwrap"><table class="dp" id="dp"></table></div>
+      <div class="legend">
+        <span style="--k:var(--noC);--b:var(--no)">入れないとき（すぐ上のマス）</span>
+        <span style="--k:var(--pinkSoft);--b:var(--pink)">入れるとき（上の段の、重さぶん左のマス）</span>
+        <span style="--k:var(--berry)">いま書いたマス</span>
+        <span style="--k:var(--gold)">答えをさかのぼった道</span>
+        <span class="keys">Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card">
+        <small>表の1マスの意味</small>
+        <div style="font-size:15px;line-height:1.7">「<b>上から i 段目までの品物</b>だけを使って、<b>大きさ c の袋</b>に詰めたときの、うれしさの合計の<b>いちばん大きい値</b>」</div>
+      </div>
+      <div class="card">
+        <small>袋の中身</small>
+        <div class="bag" id="bag"><em>表をうめ終わったら、さかのぼって決めるよ</em></div>
+        <div class="meter"><i id="meter"></i></div>
+        <div class="nums">
+          <div><b id="wsum">0</b><span> / <span id="capv">10</span> 重さ</span></div>
+          <div><b id="vsum">0</b><span> うれしさ</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <small>表のマスの数 と ぜんぶの組み合わせの数</small>
+        <div class="nums" style="margin-top:0">
+          <div><b id="cells">0</b><span> マス</span></div>
+          <div><b id="combos">0</b><span> とおり</span></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<div class="banner" id="res" aria-live="polite"></div>
+
+<section class="band" aria-labelledby="howTitle">
+  <h2 id="howTitle">しくみをのぞいてみよう</h2>
+  <div class="how">
+    <article class="card">
+      <h3>1マスの決め方</h3>
+      <p>新しい品物（重さ w・うれしさ v）を見るとき、えらべるのは2つだけ。</p>
+      <ol>
+        <li><b>入れない</b>：その品物がなかったときと同じ → <b>すぐ上のマス</b>の値。</li>
+        <li><b>入れる</b>：袋の w ぶんをその品物にゆずる → <b>上の段の、w だけ左のマス</b>の値 ＋ v。</li>
+      </ol>
+      <p>大きい方を書く。重すぎて入らないときは「入れない」しかない。</p>
+    </article>
+    <article class="card">
+      <h3>どうして「動的計画法」？</h3>
+      <p>ぜんぶの組み合わせをためすと、品物が n 個なら <b>2ⁿ とおり</b>。30個なら10億とおり以上！</p>
+      <p>表なら、<b>品物の数 × 袋の大きさ</b> マスをうめるだけ。小さい問題の答えを表に<b>メモしておいて使い回す</b>のが、動的計画法の考え方だよ。</p>
+      <p>いちばん右下のマスが答え。そこから「上と同じ？ ちがう？」をさかのぼると、どれを入れたかもわかる。</p>
+    </article>
+    <article class="card">
+      <h3>Pythonで書くと</h3>
+<pre>def knapsack(items, W):   # items = [(重さ, うれしさ), ...]
+    n = len(items)
+    dp = [[0] * (W + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        w, v = items[i - 1]
+        for c in range(W + 1):
+            dp[i][c] = dp[i - 1][c]          # 入れない
+            if w &lt;= c:                       # 入れる
+                dp[i][c] = max(dp[i][c],
+                               dp[i - 1][c - w] + v)
+    return dp[n][W]</pre>
+    </article>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin:0 0 6px;font-size:20px;font-weight:900">ためしてみよう</h3>
+    <ol class="try">
+      <li>どの段も、右へ行くほど値は大きくなる（か同じ）？ どうしてだろう？</li>
+      <li>終わったときに出る「欲ばり法（重さのわりにうれしい順に入れる）」の結果とくらべてみよう。いつも同じになる？</li>
+      <li>品物を6個・袋を12にすると、表は何マス？ ぜんぶの組み合わせは何とおり？</li>
+      <li>金色の「さかのぼった道」で、上のマスと値がちがう段の品物だけが袋に入っている？</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="foot">アルゴリズムのおへや ・ 4F 動的計画法</footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const SNACKS = [["🍙", "おにぎり"], ["🍪", "クッキー"], ["🧃", "ジュース"], ["🍓", "いちご"], ["🍫", "チョコ"], ["🥪", "サンド"], ["🍮", "プリン"], ["🍩", "ドーナツ"], ["🍎", "りんご"], ["🍡", "だんご"]];
+let seed = 21, timer = null, items = [], W = 10, n = 5;
+let S, gen, pending, steps = 0, quiet = false, flash = {}, done = false, guess = null, answer = 0, greedyV = 0, opts = [];
+const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+/* ---------- 品物 ---------- */
+function makeItems() {
+  n = +$("#cnt").value; W = +$("#cap").value;
+  const pool = SNACKS.slice();
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  items = pool.slice(0, n).map(([e, nm]) => ({ e, nm, w: 1 + Math.floor(rand() * Math.min(6, W - 1)), v: 1 + Math.floor(rand() * 9) }));
+}
+function solve() {
+  const dp = Array.from({ length: n + 1 }, () => Array(W + 1).fill(0));
+  for (let i = 1; i <= n; i++) for (let c = 0; c <= W; c++) {
+    dp[i][c] = dp[i - 1][c];
+    if (items[i - 1].w <= c) dp[i][c] = Math.max(dp[i][c], dp[i - 1][c - items[i - 1].w] + items[i - 1].v);
+  }
+  return dp[n][W];
+}
+function greedy() {
+  const ord = items.map((_, i) => i).sort((a, b) => items[b].v / items[b].w - items[a].v / items[a].w || a - b);
+  let w = 0, v = 0; const pick = [];
+  for (const i of ord) if (w + items[i].w <= W) { w += items[i].w; v += items[i].v; pick.push(i); }
+  return { v, pick };
+}
+
+/* ---------- 動的計画法（1手ごとに知らせる） ---------- */
+function* fill() {
+  for (let i = 1; i <= n; i++) {
+    for (let c = 0; c <= W; c++) {
+      if (items[i - 1].w > c) yield { t: "no", i, c };
+      else { yield { t: "look", i, c }; yield { t: "write", i, c }; }
+    }
+  }
+  yield { t: "tstart" };
+  let c = W;
+  for (let i = n; i >= 1; i--) {
+    yield { t: "tlook", i, c };
+    if (S.dp[i][c] !== S.dp[i - 1][c]) { yield { t: "take", i, c }; c -= items[i - 1].w; }
+    else yield { t: "skip", i, c };
+  }
+  yield { t: "end" };
+}
+const STEP = new Set(["no", "look", "write", "tlook", "take", "skip"]);
+const it = i => items[i - 1];
+const lab = i => `${it(i).e}${it(i).nm}`;
+
+function fresh() {
+  const dp = Array.from({ length: n + 1 }, (_, i) => Array(W + 1).fill(i === 0 ? 0 : null));
+  return { dp, row: 0, tr: [], bag: [], out: [], tracing: false, filled: 0 };
+}
+function phase(t, html, calc = "", cls = "") { const ph = $("#ph"); ph.className = "pill " + cls; ph.textContent = t; $("#say").innerHTML = html; $("#calc").innerHTML = calc; }
+function apply(e) {
+  const dp = S.dp;
+  if (e.t === "no") {
+    dp[e.i][e.c] = dp[e.i - 1][e.c]; S.row = e.i; S.filled++;
+    flash = { cells: { [`${e.i - 1},${e.c}`]: "a", [`${e.i},${e.c}`]: "wrote" }, item: e.i };
+    phase("🙅 入らない", `${lab(e.i)}（重さ ${it(e.i).w}）は、大きさ ${e.c} の袋には重すぎて入らない → <b>すぐ上と同じ</b>`,
+      `<span class="opt a win">入れない：上 <b>${dp[e.i - 1][e.c]}</b></span><span class="arrow">→</span><span class="res">${dp[e.i][e.c]}</span>`);
+  } else if (e.t === "look") {
+    S.row = e.i;
+    const w = it(e.i).w, v = it(e.i).v, A = dp[e.i - 1][e.c], B = dp[e.i - 1][e.c - w] + v;
+    flash = { cells: { [`${e.i - 1},${e.c}`]: "a", [`${e.i - 1},${e.c - w}`]: "b", [`${e.i},${e.c}`]: "cur" }, item: e.i };
+    phase("🔍 くらべる", `大きさ ${e.c} の袋で、${lab(e.i)}（重さ ${w}・うれしさ ${v}）を入れる？ 入れない？`,
+      `<span class="opt a">入れない：上 <b>${A}</b></span><span class="opt b">入れる：左上 ${dp[e.i - 1][e.c - w]} ＋ ${v} ＝<b>${B}</b></span>`);
+  } else if (e.t === "write") {
+    const w = it(e.i).w, v = it(e.i).v, A = dp[e.i - 1][e.c], B = dp[e.i - 1][e.c - w] + v;
+    dp[e.i][e.c] = Math.max(A, B); S.filled++;
+    flash = { cells: { [`${e.i - 1},${e.c}`]: B > A ? "" : "a", [`${e.i - 1},${e.c - w}`]: B > A ? "b" : "", [`${e.i},${e.c}`]: "wrote" }, item: e.i };
+    phase("✏️ 書く", B > A ? `入れた方がうれしい！ → <b>${B}</b> を書く` : A === B ? `どちらも同じ → <b>${A}</b> を書く` : `入れない方がうれしい → <b>${A}</b> を書く`,
+      `<span class="opt a ${A >= B ? "win" : ""}">入れない <b>${A}</b></span><span class="opt b ${B > A ? "win" : ""}">入れる <b>${B}</b></span><span class="arrow">→</span><span class="res">${dp[e.i][e.c]}</span>`);
+  } else if (e.t === "tstart") {
+    S.tracing = true; S.row = -1;
+  } else if (e.t === "tlook") {
+    S.tr.push(`${e.i},${e.c}`);
+    flash = { cells: { [`${e.i},${e.c}`]: "tlook", [`${e.i - 1},${e.c}`]: "a" }, item: e.i };
+    phase("🔙 さかのぼる", `右下の答えからさかのぼって、どれを入れたか調べる。${lab(e.i)} の段の <b>${S.dp[e.i][e.c]}</b> と、すぐ上の <b>${S.dp[e.i - 1][e.c]}</b> は同じ？`,
+      `<span class="opt">この段 <b>${S.dp[e.i][e.c]}</b></span><span class="opt a">すぐ上 <b>${S.dp[e.i - 1][e.c]}</b></span>`);
+  } else if (e.t === "take") {
+    S.bag.push(e.i - 1);
+    const w = it(e.i).w;
+    flash = { cells: { [`${e.i},${e.c}`]: "tlook", [`${e.i - 1},${e.c - w}`]: "b" }, item: e.i, take: true };
+    phase("🎒 入れる", `値がちがう → ${lab(e.i)} を<b>入れた</b>ということ！ 袋の重さ ${w} ぶんを使ったので、左へ ${w} マス、上の段へ進む`, "");
+  } else if (e.t === "skip") {
+    S.out.push(e.i - 1);
+    flash = { cells: { [`${e.i},${e.c}`]: "tlook", [`${e.i - 1},${e.c}`]: "a" }, item: e.i };
+    phase("👋 入れない", `値が同じ → ${lab(e.i)} は<b>入れなくても同じ</b>。そのまま上の段へ進む`, "");
+  }
+}
+
+/* ---------- 画面 ---------- */
+function build() {
+  $("#items").innerHTML = items.map((x, i) => `<div class="item" data-i="${i}"><span class="e">${x.e}</span><span class="n">${x.nm}</span><span class="s">重さ <b>${x.w}</b>・うれしさ <b>${x.v}</b></span></div>`).join("");
+  let h = `<tr><th></th>${Array.from({ length: W + 1 }, (_, c) => `<th>${c}</th>`).join("")}</tr>`;
+  for (let i = 0; i <= n; i++) {
+    const rh = i === 0 ? "なにもなし" : `<span>${it(i).e}</span> まで`;
+    h += `<tr data-i="${i}"><th class="rowh">${rh}</th>${Array.from({ length: W + 1 }, (_, c) => `<td data-k="${i},${c}"></td>`).join("")}</tr>`;
+  }
+  $("#dp").innerHTML = h;
+  $("#capv").textContent = W;
+  $("#cells").textContent = n * (W + 1);
+  $("#combos").textContent = 2 ** n;
+}
+function paint() {
+  const fc = (flash && flash.cells) || {}, tr = new Set(S.tr);
+  document.querySelectorAll("#dp td").forEach(td => {
+    const [i, c] = td.dataset.k.split(",").map(Number), v = S.dp[i][c];
+    let cls = v === null ? "empty" : "";
+    if (tr.has(td.dataset.k)) cls += " tr";
+    if (fc[td.dataset.k]) cls += " " + fc[td.dataset.k];
+    if (done && i === n && c === W) cls += " best";
+    td.className = cls.trim();
+    td.textContent = v === null ? "" : v;
+  });
+  document.querySelectorAll("#dp th.rowh").forEach((th, i) => th.classList.toggle("cur", i === S.row));
+  document.querySelectorAll("#items .item").forEach((el, i) => {
+    el.className = "item" + (S.bag.includes(i) ? " in" : S.out.includes(i) ? " out" : "") + (flash && flash.item === i + 1 ? " now" : "");
+  });
+  const wsum = S.bag.reduce((s, i) => s + items[i].w, 0), vsum = S.bag.reduce((s, i) => s + items[i].v, 0);
+  $("#bag").innerHTML = S.bag.length ? S.bag.map(i => items[i].e).join("") : `<em>${S.tracing ? "さかのぼり中…" : "表をうめ終わったら、さかのぼって決めるよ"}</em>`;
+  $("#wsum").textContent = wsum; $("#vsum").textContent = vsum;
+  $("#meter").style.width = (wsum / W * 100) + "%";
+}
+
+/* ---------- 進め方 ---------- */
+function nextEv() { const r = gen.next(); return r.done ? null : r.value; }
+function tick() {
+  if (done) return false;
+  steps++; flash = {};
+  let e = pending || nextEv(); pending = null;
+  while (e && !STEP.has(e.t)) { apply(e); e = nextEv(); }
+  if (e) { apply(e); const f = nextEv(); if (f && f.t !== "end") pending = f; }
+  if (!pending) { finish(); if (!quiet) paint(); return false; }
+  if (!quiet) paint();
+  return true;
+}
+function finish() {
+  done = true; stop(); flash = {};
+  const v = S.dp[n][W];
+  phase("✨ できた！", `いちばん大きいうれしさは <b>${v}</b>。袋に入れるのは ${S.bag.map(i => items[i].e + items[i].nm).join("・") || "なし"}`, "", "ok");
+  let hit = "";
+  if (guess !== null) hit = guess === v ? "予想あたり！ 🎉　" : "予想はずれ…！　";
+  const g = greedy();
+  const gtxt = g.v < v
+    ? `欲ばり法（重さのわりにうれしい順に入れる）だと ${g.pick.map(i => items[i].e).join("") || "なし"} で ${g.v}。欲ばるだけではいちばんにならない！`
+    : `今回は、欲ばり法（重さのわりにうれしい順）でも同じ ${g.v} になった`;
+  $("#res").innerHTML = `<span>${hit}うれしさの合計 <span class="k">${v}</span></span><span>${S.bag.map(i => items[i].e).join(" ")}</span><span class="note">${gtxt}</span>`;
+  $("#go").textContent = "もう一度";
+}
+function showGuess() {
+  $("#res").innerHTML = `<span>袋の大きさ ${W} で、うれしさの合計はいちばんいくつにできる？</span><span class="guess">` +
+    opts.map(v => `<button type="button" data-g="${v}" aria-pressed="${guess === v}">${v}</button>`).join("") + `</span>`;
+}
+function makeOpts() {
+  answer = solve(); greedyV = greedy().v;
+  const set = new Set([answer]);
+  if (greedyV !== answer) set.add(greedyV);
+  const ds = [-4, -3, -2, 2, 3, 4];
+  while (set.size < 3) { const d = ds[Math.floor(rand() * ds.length)]; if (answer + d > 0) set.add(answer + d); }
+  opts = [...set].sort((a, b) => a - b);
+}
+function reset() {
+  stop();
+  S = fresh(); gen = fill(); pending = null; steps = 0; flash = {}; done = false;
+  build();
+  phase("じゅんび", "表のいちばん上の段（なにもなし）は、ぜんぶ 0。1段ずつ品物をふやしながら、左から右へうめていくよ。", "", "wait");
+  $("#go").textContent = "スタート";
+  paint(); showGuess();
+}
+function back() {
+  stop();
+  if (steps === 0) return;
+  const t = steps - 1;
+  reset();
+  quiet = true; for (let i = 0; i < t; i++) tick(); quiet = false;
+  paint();
+  if (t > 0) $("#res").innerHTML = (guess !== null ? `<span>予想：${guess}</span>` : "") + "<span>1手ずつ見てみよう</span>";
+  $("#go").textContent = t ? "再開" : "スタート";
+}
+const delay = () => Math.round(1500 * Math.pow(0.955, +$("#sp").value)) + 15;
+function loop() { if (tick()) timer = setTimeout(loop, delay()); }
+function stop() { clearTimeout(timer); timer = null; }
+function toggle() {
+  if (done) reset();
+  if (steps === 0 && !timer) $("#res").innerHTML = guess !== null ? `<span>予想：${guess}　スタート！</span>` : "<span>スタート！</span>";
+  if (timer) { stop(); $("#go").textContent = "再開"; }
+  else { $("#go").textContent = "一時停止"; loop(); }
+}
+function newSet() { makeItems(); makeOpts(); guess = null; reset(); }
+
+$("#go").addEventListener("click", toggle);
+$("#step").addEventListener("click", () => {
+  stop();
+  if (!done) { if (steps === 0) $("#res").innerHTML = "<span>1手ずつ進めてみよう</span>"; $("#go").textContent = "再開"; tick(); }
+});
+$("#row").addEventListener("click", () => {
+  stop();
+  if (done) return;
+  if (steps === 0) $("#res").innerHTML = "<span>1行ずつ進めてみよう</span>";
+  $("#go").textContent = "再開";
+  if (S.tracing) { tick(); return; }
+  // いまの段が終わっていなければその段の最後まで、終わっていれば次の段の最後まで進む
+  const target = S.row >= 1 && S.dp[S.row][W] === null ? S.row : S.row + 1;
+  quiet = true;
+  let guard = 0;
+  while (!done && guard++ < 1000 && !(target <= n && S.dp[target][W] !== null) && !S.tracing) tick();
+  quiet = false;
+  paint();
+});
+$("#back").addEventListener("click", back);
+$("#rs").addEventListener("click", reset);
+for (const id of ["#cnt", "#cap"]) $(id).addEventListener("change", newSet);
+$("#newset").addEventListener("click", newSet);
+$("#res").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; guess = +b.dataset.g; showGuess(); });
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,select")) return;
+  if (e.target.matches("button") && e.code === "Space") return;
+  if (e.code === "Space") { e.preventDefault(); toggle(); }
+  else if (e.key === "ArrowRight") $("#step").click();
+  else if (e.key === "ArrowLeft") back();
+  else if (e.key === "r" || e.key === "R") reset();
+});
+
+newSet();
+}
+</script>
+</body>
+</html>
