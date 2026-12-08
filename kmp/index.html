@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文字列探索（KMP法） ― アルゴリズムのおへや</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+:root{--nv:var(--pink);--nvSoft:var(--pinkSoft);--kmp:light-dark(#7a5bd0,#c3a8f5);--kmpSoft:light-dark(#ece6fb,#3a2f55)}
+.lanes{display:grid;gap:12px;padding-top:0}
+.lane{--c:var(--nv);--cs:var(--nvSoft)}
+.lane.kmp{--c:var(--kmp);--cs:var(--kmpSoft)}
+.lane.card{padding:12px 18px 14px}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-bottom:4px}
+.tag{font-weight:900;font-size:clamp(18px,2vw,24px);display:flex;align-items:center;gap:10px;white-space:nowrap}
+.tag i{width:14px;height:14px;border-radius:50%;background:var(--c)}
+.rank{font:700 13px/1 var(--num);background:var(--c);color:#fff;border-radius:999px;padding:5px 10px}
+.rank:empty{display:none}
+.cnt{display:flex;gap:16px;margin-left:auto;white-space:nowrap;line-height:1}
+.cnt span{font:700 clamp(26px,3vw,38px)/1 var(--num);color:var(--c)}
+.cnt .bk span{font-size:clamp(18px,2vw,24px);opacity:.85}
+.cnt small{font-size:12px;color:var(--mute);margin-left:3px}
+.say{color:var(--mute);font-size:15px;margin:0 0 8px}
+.say b{color:var(--ink)}
+.say q{quotes:"「" "」";font-weight:700;color:var(--ink)}
+
+/* 文字のマス */
+.row{display:grid;gap:3px}
+.row + .row{margin-top:6px}
+.t{aspect-ratio:1/1.05;max-height:48px;border-radius:10px;background:var(--off);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;
+  font:700 clamp(12px,1.9vw,22px)/1 var(--num);position:relative;transition:transform .15s,background .15s,opacity .2s}
+.t em{position:absolute;bottom:-15px;font-style:normal;font-size:10px;color:var(--mute);font-weight:500}
+.text .t.past{opacity:.35}
+.text .t.look{border-color:var(--c);border-width:3px;transform:translateY(-3px)}
+.text .t.hit{background:light-dark(#fff0c2,#5a4a20);border-color:light-dark(#ffc94d,#e0a92a)}
+.pat .t{background:var(--panel)}
+.pat .t.ok{background:var(--mintSoft);border-color:color-mix(in srgb,var(--mint) 50%,transparent)}
+.pat .t.keep{background:var(--mintSoft);border-color:var(--c);border-style:dashed}
+.pat .t.look{border-color:var(--c);border-width:3px;transform:translateY(3px)}
+.pat .t.ng{background:var(--berry);color:#fff;border-color:var(--berry)}
+.pat .t.yes{background:var(--mint);color:#fff;border-color:var(--mint)}
+.pat .t.found{background:light-dark(#ffc94d,#e0a92a);border-color:light-dark(#ffc94d,#e0a92a)}
+.pat{transition:none}
+.rowlbl{font-size:11px;color:var(--mute);margin:12px 0 2px}
+
+/* ずらし表 */
+.table{display:flex;gap:4px;flex-wrap:wrap;align-items:flex-end}
+.table .col{display:flex;flex-direction:column;align-items:center;gap:3px}
+.table .ch{width:38px;height:38px;border-radius:10px;background:var(--panel);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font:700 18px var(--num)}
+.table .v{font:700 18px var(--num);color:var(--kmp)}
+.table .col.use .ch{border-color:var(--kmp);border-width:3px;background:var(--kmpSoft)}
+.table .col.use .v{color:#fff;background:var(--kmp);border-radius:8px;padding:0 8px}
+.tblnote{font-size:13px;color:var(--mute);margin-top:6px}
+.under{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,auto);gap:12px;align-items:start}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin:0 max(3vw,16px) 14px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;background:var(--k);border:2px var(--bs,solid) var(--b,transparent)}
+
+.custom{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.custom[hidden]{display:none}
+.custom input{font:inherit;font-size:16px;border:2px solid var(--line);border-radius:999px;padding:6px 14px;background:var(--panel);color:var(--ink)}
+.custom #it{width:min(22em,100%)}
+.custom #ip{width:9em}
+
+.banner .k{font:700 1.4em/1 var(--num)}
+.banner .note{font-weight:500;font-size:16px;opacity:.9}
+.guess{display:flex;flex-wrap:wrap;gap:8px}
+.guess button{background:transparent;color:#fff;border-color:rgba(255,255,255,.6);min-height:38px;font-size:15px}
+.guess button[aria-pressed=true]{background:#fff;color:var(--berry);border-color:#fff}
+
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.how h3{margin:0 0 8px;font-size:20px;font-weight:900}
+.how p,.how ol{margin:0 0 10px;font-size:15px}
+pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+.try{margin:0;padding-left:1.3em}
+.try li{margin:4px 0}
+@media(max-width:760px){.under{grid-template-columns:1fr}.cnt{margin-left:0}}
+
+/* 画面が低いときは、上の帯とマスをつめて2つを見くらべやすく */
+@media(max-height:940px) and (min-width:761px){
+  .top{padding-top:10px;padding-bottom:12px;margin-bottom:10px;align-items:center}
+  .top .sub{display:none}
+  .top h1{font-size:clamp(22px,2.4vw,30px)}
+  .top .home-link{margin-bottom:2px}
+  #res{margin-bottom:10px;padding:8px 22px;min-height:48px;font-size:clamp(15px,1.6vw,19px)}
+  .lane.card{padding:8px 16px 10px}
+  .t{max-height:38px;border-radius:8px}
+  .rowlbl{margin:15px 0 1px}
+  .lane .head + .say + .rowlbl{margin-top:4px}
+  .row + .row{margin-top:2px}
+  .say{margin-bottom:4px;font-size:14px}
+  .table .ch{width:32px;height:32px;font-size:16px}
+}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div>
+    <a class="home-link" href="../">🏠 おうちにもどる</a>
+    <h1>文字列探索（KMP法）</h1>
+    <p class="sub">長い文の中から、ことば（パターン）を探す。ちがったとき、せっかく一致したところをむだにしないのが KMP法。</p>
+  </div>
+  <div class="ctrl">
+    <label for="preset">文とことば
+      <select id="preset">
+        <option value="あいあいあいあいあいうえお|あいあいう" selected>あいあいあいあいあいうえお ／ あいあいう</option>
+        <option value="とまとまとまとまとめ|とまとめ">とまとまとまとまとめ ／ とまとめ</option>
+        <option value="AAAAAAAAAAAAB|AAAAB">AAAAAAAAAAAAB ／ AAAAB</option>
+        <option value="ABABDABACDABABCABAB|ABABCABAB">ABABDABACDABABCABAB ／ ABABCABAB（教科書の例）</option>
+        <option value="custom">自分で入力する</option>
+      </select>
+    </label>
+    <label for="sp">速さ
+      <input id="sp" type="range" min="0" max="100" value="45">
+    </label>
+    <button id="back" type="button">1手戻る</button>
+    <button id="step" type="button">1手進む</button>
+    <button id="go" class="btn-main" type="button">スタート</button>
+    <button id="rs" type="button">リセット</button>
+  </div>
+  <div class="custom" id="customBox" hidden>
+    <input id="it" maxlength="24" value="ぱんだのぱんぱんだんすぱんだ" aria-label="文（24文字まで）">
+    <input id="ip" maxlength="10" value="ぱんだん" aria-label="探すことば（10文字まで）">
+    <button id="useCustom" type="button">この文とことばでやる</button>
+  </div>
+</header>
+
+<div class="banner" id="res" aria-live="polite" data-stable></div>
+
+<main class="band lanes">
+  <section class="card lane nv" aria-label="力まかせ">
+    <div class="head">
+      <div class="tag"><i></i>力まかせ<span class="rank"></span></div>
+      <div class="cnt"><div><span class="k">0</span><small>回くらべた</small></div><div class="bk"><span class="b">0</span><small>回 文を戻った</small></div></div>
+    </div>
+    <p class="say" data-stable></p>
+    <div class="rowlbl">文</div><div class="row text"></div>
+    <div class="rowlbl">ことば</div><div class="row pat"></div>
+  </section>
+  <section class="card lane kmp" aria-label="KMP法">
+    <div class="head">
+      <div class="tag"><i></i>KMP法<span class="rank"></span></div>
+      <div class="cnt"><div><span class="k">0</span><small>回くらべた</small></div><div class="bk"><span class="b">0</span><small>回 文を戻った</small></div></div>
+    </div>
+    <p class="say" data-stable></p>
+    <div class="rowlbl">文</div><div class="row text"></div>
+    <div class="rowlbl">ことば</div><div class="row pat"></div>
+    <div class="under" style="margin-top:12px">
+      <div>
+        <div class="rowlbl" style="margin-top:0">ずらし表（KMP法だけが使う、ことばのメモ）</div>
+        <div class="table" id="tbl"></div>
+        <div class="tblnote">数字 ＝ そこまでのことばの「はじめ」と「おわり」が同じになる、いちばん長い文字数</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="legend">
+  <span style="--k:var(--off);--b:var(--pink)">いまくらべている文字</span>
+  <span style="--k:var(--mintSoft)">一致した文字</span>
+  <span style="--k:var(--mintSoft);--b:var(--kmp);--bs:dashed">ずらしても、そのまま使える一致</span>
+  <span style="--k:var(--berry)">ちがった文字</span>
+  <span style="--k:light-dark(#ffc94d,#e0a92a)">見つけた！</span>
+  <span>Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
+</div>
+
+<section class="band" aria-labelledby="howTitle">
+  <h2 id="howTitle">しくみをのぞいてみよう</h2>
+  <div class="how">
+    <article class="card">
+      <h3>力まかせのやり方</h3>
+      <p>ことばを文の左はしに合わせて、1文字ずつくらべる。ちがったら、ことばを<b>1文字だけ右にずらして、先頭からぜんぶくらべなおす</b>。</p>
+      <p>「あいあい」まで一致したのに5文字目でちがうと、せっかく見た「あいあい」をもう一度見ることになる。文の上を<b>行ったり戻ったり</b>するので、いじわるな文だと 文の長さ × ことばの長さ 回くらいくらべることも。</p>
+    </article>
+    <article class="card">
+      <h3>KMP法のくふう</h3>
+      <p>「あいあいう」の5文字目でちがったとき、ここまでの「<b>あいあい</b>」は文と一致していたことがわかっている。その<b>おわりの「あい」は、ことばのはじめの「あい」と同じ</b>。</p>
+      <p>だから、ことばを2文字ずらせば、はじめの「あい」はくらべなくても一致している！ この「何文字そのまま使えるか」を、先に<b>ずらし表</b>にメモしておく。</p>
+      <p>こうすると、文の上で見ている場所は<b>一度も戻らない</b>。くらべる回数は多くても 文の長さ × 2 くらい。</p>
+      <p style="font-size:13px;color:var(--mute)">KMP は考えた3人（Knuth・Morris・Pratt）の頭文字。</p>
+    </article>
+    <article class="card">
+      <h3>Pythonで書くと</h3>
+<pre>def make_table(p):             # ずらし表をつくる
+    t = [0] * len(p)
+    k = 0
+    for i in range(1, len(p)):
+        while k &gt; 0 and p[i] != p[k]:
+            k = t[k - 1]
+        if p[i] == p[k]:
+            k += 1
+        t[i] = k
+    return t
+
+def kmp(text, p):
+    t = make_table(p)
+    j = 0                      # ことばの何文字目まで一致？
+    for i, c in enumerate(text):   # 文は前に進むだけ
+        while j &gt; 0 and c != p[j]:
+            j = t[j - 1]       # ずらし表でずらす
+        if c == p[j]:
+            j += 1
+            if j == len(p):
+                return i - j + 1   # 見つけた場所
+    return -1</pre>
+    </article>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin:0 0 6px;font-size:20px;font-weight:900">ためしてみよう</h3>
+    <ol class="try">
+      <li>「AAAAAAAAAAAAB ／ AAAAB」で、2つのくらべる回数はどれくらいちがう？</li>
+      <li>KMP法の「文を戻った回数」は、いつも 0 になっている？ 力まかせはどう？</li>
+      <li>ずらし表の数字を、自分で計算してみよう。「とまとめ」なら？</li>
+      <li>同じ文字がくり返さないことば（たとえば「うえお」）だと、2つの差はどうなる？ 自分で入力してためしてみよう。</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="foot">アルゴリズムのおへや ・ 屋根裏 おまけ</footer>
+
+<script src="../common/stable.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+let T = [], P = [], n = 0, m = 0, F = [], timer = null, steps = 0, quiet = false, lanes = [], arrive = [], guess = null, finished = false;
+const q = s => `<q>${s}</q>`;
+
+function table(p) {
+  const t = Array(p.length).fill(0);
+  let k = 0;
+  for (let i = 1; i < p.length; i++) {
+    while (k > 0 && p[i] !== p[k]) k = t[k - 1];
+    if (p[i] === p[k]) k++;
+    t[i] = k;
+  }
+  return t;
+}
+
+/* ---------- 2つのやり方（1手ごとに知らせる） ---------- */
+function* naive() {
+  for (let s = 0; s <= n - m; s++) {
+    for (let j = 0; ; j++) {
+      const eq = T[s + j] === P[j];
+      yield { t: "look", s, j, i: s + j, eq };
+      if (!eq) { if (s + 1 <= n - m) yield { t: "shift", s, to: s + 1, j }; break; }
+      if (j + 1 === m) { yield { t: "found", s }; return; }
+    }
+  }
+  yield { t: "none" };
+}
+function* kmp() {
+  let i = 0, j = 0;
+  while (i < n && i - j <= n - m) {
+    const eq = T[i] === P[j];
+    yield { t: "look", s: i - j, j, i, eq };
+    if (eq) {
+      i++; j++;
+      if (j === m) { yield { t: "found", s: i - m }; return; }
+    } else if (j > 0) {
+      const f = F[j - 1];
+      if (i - f <= n - m) yield { t: "kshift", s: i - j, to: i - f, j, f };
+      j = f;
+    } else {
+      i++;
+      if (i <= n - m) yield { t: "shift", s: i - 1, to: i, j: 0 };
+    }
+  }
+  yield { t: "none" };
+}
+
+function fresh(key) {
+  return { key, el: document.querySelector(".lane." + key), gen: key === "nv" ? naive() : kmp(), s: 0, j: -1, i: -1, k: 0, back: 0, maxI: -1,
+    ok: 0, eq: null, keep: 0, done: false, found: -1, use: -1, say: "" };
+}
+function stepLane(L) {
+  if (L.done) return;
+  const r = L.gen.next(), e = r.done ? { t: "none" } : r.value;
+  L.use = -1; L.keep = 0;
+  if (e.t === "look") {
+    L.k++; L.s = e.s; L.j = e.j; L.i = e.i; L.eq = e.eq; L.ok = e.j;
+    if (e.i < L.maxI) L.back++;
+    L.maxI = Math.max(L.maxI, e.i);
+    L.say = `文の ${e.i} 番目 ${q(T[e.i])} と、ことばの ${e.j + 1} 文字目 ${q(P[e.j])} をくらべる → ${e.eq ? "<b>同じ ✓</b>" : "<b>ちがう ✗</b>"}`;
+  } else if (e.t === "shift") {
+    L.s = e.to; L.j = -1; L.ok = 0; L.eq = null;
+    L.say = L.key === "nv"
+      ? (e.j > 0 ? `ちがったので、ことばを<b>1文字だけ右</b>にずらして、<b>先頭からくらべなおし</b>（一致した ${q(P.slice(0, e.j).join(""))} もまた見る）` : `ちがったので、ことばを1文字右にずらす`)
+      : `ことばの先頭でちがったので、1文字右にずらす`;
+  } else if (e.t === "kshift") {
+    L.s = e.to; L.j = -1; L.ok = e.f; L.keep = e.f; L.eq = null; L.use = e.j - 1;
+    L.say = `ここまで ${q(P.slice(0, e.j).join(""))} が一致していた。ずらし表の ${e.j} 文字目は <b>${e.f}</b> → ことばを <b>${e.j - e.f} 文字</b>右にずらす。` +
+      (e.f ? `はじめの ${q(P.slice(0, e.f).join(""))} は<b>くらべなくても一致</b>しているので、そのつづきから。文は戻らない！` : `そのまま使える一致はないので、先頭から。でも文は戻らない！`);
+  } else if (e.t === "found") {
+    L.done = true; L.found = e.s; L.s = e.s; L.ok = m; L.j = -1;
+    L.say = `🎉 文の ${e.s} 番目から ${q(P.join(""))} を見つけた！ <b>${L.k} 回</b>くらべた`;
+  } else {
+    L.done = true; L.found = -2; L.j = -1;
+    L.say = `文の最後まで見たけど、${q(P.join(""))} は<b>なかった</b>（${L.k} 回くらべた）`;
+  }
+}
+
+/* ---------- 画面 ---------- */
+function build() {
+  for (const L of lanes) {
+    for (const r of L.el.querySelectorAll(".row")) r.style.gridTemplateColumns = `repeat(${n},minmax(0,1fr))`;
+    L.el.querySelector(".text").innerHTML = T.map((c, i) => `<div class="t">${c}<em>${i}</em></div>`).join("");
+  }
+  $("#tbl").innerHTML = P.map((c, k) => `<div class="col"><div class="ch">${c}</div><div class="v">${F[k]}</div></div>`).join("");
+}
+function paint(L) {
+  const tx = L.el.querySelector(".text").children;
+  for (let i = 0; i < n; i++) {
+    let c = "t";
+    if (L.found >= 0 && i >= L.found && i < L.found + m) c += " hit";
+    else if (i === L.i && L.j >= 0 && !L.done) c += " look";
+    else if (L.key === "kmp" && i < L.maxI && !L.done && !(i >= L.s && i < L.s + Math.max(L.ok, 0))) c += " past";
+    tx[i].className = c;
+  }
+  L.el.querySelector(".pat").innerHTML = P.map((ch, k) => {
+    let c = "t";
+    if (L.found >= 0) c += " found";
+    else if (k === L.j) c += L.eq ? " look yes" : " look ng";
+    else if (k < L.keep) c += " keep";
+    else if (k < L.ok) c += " ok";
+    const col = L.s + k + 1;
+    return col <= n ? `<div class="${c}" style="grid-column:${col}">${ch}</div>` : "";
+  }).join("");
+  L.el.querySelector(".k").textContent = L.k;
+  L.el.querySelector(".b").textContent = L.back;
+  L.el.querySelector(".say").innerHTML = L.say;
+  if (L.key === "kmp") [...$("#tbl").children].forEach((c, k) => c.className = "col" + (k === L.use ? " use" : ""));
+}
+
+/* ---------- 進め方 ---------- */
+const NAME = { nv: "力まかせ", kmp: "KMP法" };
+function tick() {
+  if (finished) return false;
+  steps++;
+  for (const L of lanes) {
+    const was = L.done;
+    stepLane(L);
+    if (!was && L.done) {
+      arrive.push(L); L.at = steps;
+      L.el.querySelector(".rank").textContent = arrive.length === 1 ? "先に終わった！" : "終わった";
+      if (arrive.length === 1 && lanes.some(x => !x.done))
+        $("#res").innerHTML = `<span>${NAME[L.key]}が先に終わった！（${L.k} 回くらべた）</span><span class="note">もう一方はまだ探し中…</span>`;
+    }
+    if (!quiet) paint(L);
+  }
+  if (lanes.every(L => L.done)) { finish(); return false; }
+  return true;
+}
+function finish() {
+  finished = true; stop();
+  const [a, b] = lanes;
+  const win = a.k < b.k ? "nv" : a.k > b.k ? "kmp" : "tie";
+  let hit = "";
+  if (guess) hit = (guess === win || win === "tie") ? "予想あたり！ 🎉　" : "予想はずれ…！　";
+  $("#res").innerHTML = `<span>${hit}${win === "tie" ? "引き分け！" : NAME[win] + "の勝ち！"}</span>` +
+    `<span>力まかせ <span class="k">${a.k}</span> 回</span><span>KMP <span class="k">${b.k}</span> 回</span>` +
+    `<span class="note">文を戻った回数：力まかせ ${a.back} 回 ／ KMP ${b.back} 回</span>`;
+  $("#go").textContent = "もう一度";
+}
+function showGuess() {
+  $("#res").innerHTML = `<span>少ない比較で終わるのはどっち？</span><span class="guess">` +
+    Object.entries(NAME).map(([g, v]) => `<button type="button" data-g="${g}" aria-pressed="${guess === g}">${v}</button>`).join("") + `</span>`;
+}
+function reset() {
+  stop();
+  steps = 0; arrive = []; finished = false;
+  lanes = ["nv", "kmp"].map(fresh);
+  lanes[0].say = "ちがったら1文字ずらして、ことばの先頭からくらべなおす。";
+  lanes[1].say = "ちがったら、ずらし表を見て一気にずらす。文の上は戻らない。";
+  for (const L of lanes) L.el.querySelector(".rank").textContent = "";
+  build();
+  lanes.forEach(paint);
+  $("#go").textContent = "スタート";
+  showGuess();
+  stableText(mm => {
+    const w = () => { lanes.forEach(L => L.el.querySelector(".say").innerHTML = L.say); mm(); };
+    quiet = true; let g = 0; do { w(); } while (tick() && g++ < 30000); w(); quiet = false;
+  }, () => reset());
+}
+function back() {
+  stop();
+  if (steps === 0) return;
+  const t = steps - 1;
+  reset();
+  quiet = true; for (let i = 0; i < t; i++) tick(); quiet = false;
+  lanes.forEach(paint);
+  if (t > 0 && arrive.length === 0) $("#res").innerHTML = (guess ? `<span>予想：${NAME[guess]}</span>` : "") + "<span>1手ずつ見てみよう</span>";
+  $("#go").textContent = t ? "再開" : "スタート";
+}
+const delay = () => Math.round(1500 * Math.pow(0.955, +$("#sp").value)) + 15;
+function loop() { if (tick()) timer = setTimeout(loop, delay()); }
+function stop() { clearTimeout(timer); timer = null; }
+function toggle() {
+  if (finished) reset();
+  if (steps === 0 && !timer) $("#res").innerHTML = guess ? `<span>予想：${NAME[guess]}　よーい、どん！</span>` : "<span>よーい、どん！</span>";
+  if (timer) { stop(); $("#go").textContent = "再開"; }
+  else { $("#go").textContent = "一時停止"; loop(); }
+}
+function load() {
+  const v = $("#preset").value;
+  $("#customBox").hidden = v !== "custom";
+  let t, p;
+  if (v === "custom") { t = $("#it").value.trim() || "あいう"; p = $("#ip").value.trim() || "い"; }
+  else [t, p] = v.split("|");
+  T = [...t].slice(0, 24); P = [...p].slice(0, 10);
+  if (P.length > T.length) P = P.slice(0, T.length);
+  n = T.length; m = P.length; F = table(P);
+  guess = null; reset();
+}
+
+$("#go").addEventListener("click", toggle);
+$("#step").addEventListener("click", () => {
+  stop();
+  if (!finished) { if (steps === 0) $("#res").innerHTML = "<span>1手ずつ進めてみよう</span>"; $("#go").textContent = "再開"; tick(); }
+});
+$("#back").addEventListener("click", back);
+$("#rs").addEventListener("click", reset);
+$("#preset").addEventListener("change", load);
+$("#useCustom").addEventListener("click", load);
+$("#res").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; guess = b.dataset.g; showGuess(); });
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,select")) return;
+  if (e.target.matches("button") && e.code === "Space") return;
+  if (e.code === "Space") { e.preventDefault(); toggle(); }
+  else if (e.key === "ArrowRight") $("#step").click();
+  else if (e.key === "ArrowLeft") back();
+  else if (e.key === "r" || e.key === "R") reset();
+});
+
+load();
+}
+</script>
+</body>
+</html>
