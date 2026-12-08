@@ -41,6 +41,10 @@ table.dp{border-collapse:separate;border-spacing:3px;margin:0 auto;font-family:v
 .dp th.rowh{text-align:right;font-family:var(--font);font-size:13px}
 .dp th.rowh span{font-size:20px;vertical-align:-3px}
 .dp th.cur{color:var(--berry)}
+.dp th.ccur{color:#fff;background:var(--berry);border-radius:999px}
+.dp th.crem{color:#fff;background:var(--pink);border-radius:999px}
+.calc .opt{line-height:1.6}
+.calc .opt small{font-size:13px;font-weight:700;color:var(--mute)}
 .dp td{width:clamp(30px,4.6vw,48px);height:clamp(30px,4.2vw,44px);text-align:center;border-radius:10px;background:var(--off);border:2px solid var(--line);
   font-weight:700;font-size:clamp(13px,1.6vw,19px);transition:background .15s,transform .15s}
 .dp td.empty{color:transparent;background:transparent;border-style:dashed}
@@ -126,7 +130,7 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
       <div class="tblwrap"><table class="dp" id="dp"></table></div>
       <div class="legend">
         <span style="--k:var(--noC);--b:var(--no)">入れないとき（すぐ上のマス）</span>
-        <span style="--k:var(--pinkSoft);--b:var(--pink)">入れるとき（上の段の、重さぶん左のマス）</span>
+        <span style="--k:var(--pinkSoft);--b:var(--pink)">入れるとき（その品物の重さを引いた、残りの袋の列）</span>
         <span style="--k:var(--berry)">いま書いたマス</span>
         <span style="--k:var(--gold)">答えをさかのぼった道</span>
         <span class="keys">Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
@@ -168,7 +172,7 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
       <p>新しい品物（重さ w・うれしさ v）を見るとき、えらべるのは2つだけ。</p>
       <ol>
         <li><b>入れない</b>：その品物がなかったときと同じ → <b>すぐ上のマス</b>の値。</li>
-        <li><b>入れる</b>：袋の w ぶんをその品物にゆずる → <b>上の段の、w だけ左のマス</b>の値 ＋ v。</li>
+        <li><b>入れる</b>：その品物で袋を w 使うので、残りの袋は c − w。残りの袋で前の品物から作れる最大（<b>すぐ上の段の、c − w の列</b>）＋ v。</li>
       </ol>
       <p>大きい方を書く。重すぎて入らないときは「入れない」しかない。</p>
     </article>
@@ -257,6 +261,7 @@ function* fill() {
 const STEP = new Set(["no", "look", "write", "tlook", "take", "skip"]);
 const it = i => items[i - 1];
 const lab = i => `${it(i).e}${it(i).nm}`;
+const before = i => i <= 1 ? "なにもなし" : items.slice(0, i - 1).map(x => x.e).join("・");
 
 function fresh() {
   const dp = Array.from({ length: n + 1 }, (_, i) => Array(W + 1).fill(i === 0 ? 0 : null));
@@ -267,19 +272,20 @@ function apply(e) {
   const dp = S.dp;
   if (e.t === "no") {
     dp[e.i][e.c] = dp[e.i - 1][e.c]; S.row = e.i; S.filled++;
-    flash = { cells: { [`${e.i - 1},${e.c}`]: "a", [`${e.i},${e.c}`]: "wrote" }, item: e.i };
+    flash = { cells: { [`${e.i - 1},${e.c}`]: "a", [`${e.i},${e.c}`]: "wrote" }, item: e.i, cols: { [e.c]: "ccur" } };
     phase("🙅 入らない", `${lab(e.i)}（重さ ${it(e.i).w}）は、大きさ ${e.c} の袋には重すぎて入らない → <b>すぐ上と同じ</b>`,
       `<span class="opt a win">入れない：上 <b>${dp[e.i - 1][e.c]}</b></span><span class="arrow">→</span><span class="res">${dp[e.i][e.c]}</span>`);
   } else if (e.t === "look") {
     S.row = e.i;
     const w = it(e.i).w, v = it(e.i).v, A = dp[e.i - 1][e.c], B = dp[e.i - 1][e.c - w] + v;
-    flash = { cells: { [`${e.i - 1},${e.c}`]: "a", [`${e.i - 1},${e.c - w}`]: "b", [`${e.i},${e.c}`]: "cur" }, item: e.i };
+    flash = { cells: { [`${e.i - 1},${e.c}`]: "a", [`${e.i - 1},${e.c - w}`]: "b", [`${e.i},${e.c}`]: "cur" }, item: e.i, cols: { [e.c]: "ccur", [e.c - w]: "crem" } };
     phase("🔍 くらべる", `大きさ ${e.c} の袋で、${lab(e.i)}（重さ ${w}・うれしさ ${v}）を入れる？ 入れない？`,
-      `<span class="opt a">入れない：上 <b>${A}</b></span><span class="opt b">入れる：左上 ${dp[e.i - 1][e.c - w]} ＋ ${v} ＝<b>${B}</b></span>`);
+      `<span class="opt a"><small>入れない：</small>${before(e.i)}だけで袋 ${e.c} → <b>${A}</b></span>` +
+      `<span class="opt b"><small>入れる：</small>${it(e.i).e}で袋を ${w} 使う → 残りの袋は ${e.c}−${w}＝<b>${e.c - w}</b><br>残り ${e.c - w} で${before(e.i)}から作れる最大 ${dp[e.i - 1][e.c - w]} ＋ ${it(e.i).e}の ${v} ＝<b>${B}</b></span>`);
   } else if (e.t === "write") {
     const w = it(e.i).w, v = it(e.i).v, A = dp[e.i - 1][e.c], B = dp[e.i - 1][e.c - w] + v;
     dp[e.i][e.c] = Math.max(A, B); S.filled++;
-    flash = { cells: { [`${e.i - 1},${e.c}`]: B > A ? "" : "a", [`${e.i - 1},${e.c - w}`]: B > A ? "b" : "", [`${e.i},${e.c}`]: "wrote" }, item: e.i };
+    flash = { cells: { [`${e.i - 1},${e.c}`]: B > A ? "" : "a", [`${e.i - 1},${e.c - w}`]: B > A ? "b" : "", [`${e.i},${e.c}`]: "wrote" }, item: e.i, cols: { [e.c]: "ccur", [e.c - w]: "crem" } };
     phase("✏️ 書く", B > A ? `入れた方がうれしい！ → <b>${B}</b> を書く` : A === B ? `どちらも同じ → <b>${A}</b> を書く` : `入れない方がうれしい → <b>${A}</b> を書く`,
       `<span class="opt a ${A >= B ? "win" : ""}">入れない <b>${A}</b></span><span class="opt b ${B > A ? "win" : ""}">入れる <b>${B}</b></span><span class="arrow">→</span><span class="res">${dp[e.i][e.c]}</span>`);
   } else if (e.t === "tstart") {
@@ -293,7 +299,8 @@ function apply(e) {
     S.bag.push(e.i - 1);
     const w = it(e.i).w;
     flash = { cells: { [`${e.i},${e.c}`]: "tlook", [`${e.i - 1},${e.c - w}`]: "b" }, item: e.i, take: true };
-    phase("🎒 入れる", `値がちがう → ${lab(e.i)} を<b>入れた</b>ということ！ 袋の重さ ${w} ぶんを使ったので、左へ ${w} マス、上の段へ進む`, "");
+    phase("🎒 入れる", `値がちがう → ${lab(e.i)} を<b>入れた</b>ということ！ ${lab(e.i)}で袋を ${w} 使ったので、残りの袋は ${e.c}−${w}＝<b>${e.c - w}</b>。その列の、上の段へ進む`, "");
+    flash.cols = { [e.c]: "ccur", [e.c - w]: "crem" };
   } else if (e.t === "skip") {
     S.out.push(e.i - 1);
     flash = { cells: { [`${e.i},${e.c}`]: "tlook", [`${e.i - 1},${e.c}`]: "a" }, item: e.i };
@@ -304,7 +311,7 @@ function apply(e) {
 /* ---------- 画面 ---------- */
 function build() {
   $("#items").innerHTML = items.map((x, i) => `<div class="item" data-i="${i}"><span class="e">${x.e}</span><span class="n">${x.nm}</span><span class="s">重さ <b>${x.w}</b>・うれしさ <b>${x.v}</b></span></div>`).join("");
-  let h = `<tr><th></th>${Array.from({ length: W + 1 }, (_, c) => `<th>${c}</th>`).join("")}</tr>`;
+  let h = `<tr><th></th>${Array.from({ length: W + 1 }, (_, c) => `<th class="ch" data-c="${c}">${c}</th>`).join("")}</tr>`;
   for (let i = 0; i <= n; i++) {
     const rh = i === 0 ? "なにもなし" : `<span>${it(i).e}</span> まで`;
     h += `<tr data-i="${i}"><th class="rowh">${rh}</th>${Array.from({ length: W + 1 }, (_, c) => `<td data-k="${i},${c}"></td>`).join("")}</tr>`;
@@ -326,6 +333,8 @@ function paint() {
     td.textContent = v === null ? "" : v;
   });
   document.querySelectorAll("#dp th.rowh").forEach((th, i) => th.classList.toggle("cur", i === S.row));
+  const fcol = (flash && flash.cols) || {};
+  document.querySelectorAll("#dp th.ch").forEach(th => th.className = "ch " + (fcol[th.dataset.c] || ""));
   document.querySelectorAll("#items .item").forEach((el, i) => {
     el.className = "item" + (S.bag.includes(i) ? " in" : S.out.includes(i) ? " out" : "") + (flash && flash.item === i + 1 ? " now" : "");
   });
