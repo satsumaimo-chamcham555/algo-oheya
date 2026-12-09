@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>配列と連結リスト ― アルゴリズムのおへや</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+:root{--ar:var(--pink);--arSoft:var(--pinkSoft);--li:light-dark(#7a5bd0,#c3a8f5);--liSoft:light-dark(#ece6fb,#3a2f55)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:16px;align-items:start;padding-top:0}
+.lanes{display:grid;gap:12px}
+.lane{--c:var(--ar);--cs:var(--arSoft)}
+.lane.li{--c:var(--li);--cs:var(--liSoft)}
+.lane.card{padding:12px 18px 16px}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+.tag{font-weight:900;font-size:clamp(19px,2vw,24px);display:flex;align-items:center;gap:8px}
+.tag i{width:14px;height:14px;border-radius:50%;background:var(--c)}
+.tag small{font-size:13px;color:var(--mute);font-weight:700}
+.rank{font:700 13px/1 var(--num);background:var(--c);color:#fff;border-radius:999px;padding:5px 10px}
+.rank:empty{display:none}
+.cnt{margin-left:auto;white-space:nowrap;line-height:1}
+.cnt span{font:700 clamp(28px,3.2vw,40px)/1 var(--num);color:var(--c)}
+.cnt small{font-size:12px;color:var(--mute);margin-left:3px}
+.say{color:var(--mute);font-size:15px;margin:4px 0 10px}
+.say b{color:var(--ink)}
+
+/* 配列 */
+.arr{display:grid;gap:4px}
+.cell{border-radius:10px;background:var(--off);border:2px solid var(--line);height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font:700 clamp(15px,1.8vw,20px)/1 var(--num);transition:transform .15s,background .15s}
+.cell em{font-style:normal;font-size:10px;font-weight:500;color:var(--mute);margin-top:4px}
+.cell.empty{background:transparent;border-style:dashed;color:transparent}
+.cell.empty em{color:var(--mute)}
+.cell.look{border-color:var(--c);border-width:3px;transform:translateY(-4px);background:var(--cs)}
+.cell.move{background:var(--c);color:#fff;border-color:var(--c);transform:translateY(-6px)}
+.cell.move em{color:#fff}
+.cell.from{border-style:dashed;border-color:var(--c)}
+.cell.new{background:var(--c);color:#fff;border-color:var(--c);transform:translateY(-6px)}
+.cell.new em{color:#fff}
+.cell.del{background:transparent;border-color:var(--berry);border-style:dashed;color:var(--berry);text-decoration:line-through}
+
+/* 連結リスト */
+.list{display:flex;align-items:center;flex-wrap:nowrap;gap:0;min-height:96px;overflow-x:auto;padding:14px 2px 18px}
+.headp{font-size:12px;font-weight:700;color:var(--c);white-space:nowrap;margin-right:4px;display:flex;align-items:center}
+.node{position:relative;display:flex;align-items:stretch;border-radius:12px;border:2.5px solid var(--line);background:var(--panel);flex:none;transition:transform .15s}
+.node b{font:700 clamp(15px,1.8vw,20px)/1 var(--num);padding:0 5px;display:flex;align-items:center;min-width:34px;justify-content:center;height:50px}
+.node .nx{width:13px;border-left:2px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--mute)}
+.node.look{border-color:var(--c);border-width:3px;background:var(--cs);transform:translateY(-4px)}
+.node.tmp{border-style:dashed;border-color:var(--c);transform:translateY(16px);background:var(--cs)}
+.node.new{background:var(--c);border-color:var(--c)}
+.node.new b{color:#fff}
+.node.del{opacity:.35;transform:translateY(16px);border-style:dashed}
+.node .finger{position:absolute;left:50%;bottom:-24px;margin-left:-10px;font-size:18px}
+.arw{width:18px;height:4px;background:var(--mute);position:relative;flex:none;margin:0 2px;border-radius:2px;opacity:.6}
+.arw::after{content:"";position:absolute;right:-2px;top:-5px;border:7px solid transparent;border-left:9px solid var(--mute);border-right:0}
+.arw.hot{background:var(--pink);opacity:1;height:5px}
+.arw.hot::after{border-left-color:var(--pink)}
+.arw.skip{width:30px;background:transparent;opacity:1}
+.arw.skip::after{display:none}
+.tail{font-size:12px;color:var(--mute);white-space:nowrap;margin-left:4px}
+.memo{font-size:12px;color:var(--mute);margin-top:2px}
+
+/* やることリスト */
+.side .card{padding:14px 16px}
+.side small{display:block;font-size:13px;color:var(--mute);margin-bottom:8px}
+.ops{display:flex;flex-direction:column;gap:4px}
+.op{font-size:14px;border-radius:12px;padding:6px 10px;background:var(--off);border:2px solid var(--line)}
+.op b{font-family:var(--num)}
+.op .m{display:flex;gap:4px;margin-top:3px;font-size:11px}
+.op .m span{border-radius:999px;padding:1px 7px;background:var(--line);color:var(--mute)}
+.op .m span.a{background:var(--arSoft);color:var(--ar)}
+.op .m span.l{background:var(--liSoft);color:var(--li)}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin:0 max(3vw,16px) 14px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;background:var(--k);border:2px var(--bs,solid) var(--b,transparent)}
+
+.banner .k{font:700 1.4em/1 var(--num)}
+.banner .note{font-weight:500;font-size:16px;opacity:.9}
+.guess{display:flex;flex-wrap:wrap;gap:8px}
+.guess button{background:transparent;color:#fff;border-color:rgba(255,255,255,.6);min-height:38px;font-size:15px}
+.guess button[aria-pressed=true]{background:#fff;color:var(--berry);border-color:#fff}
+
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.how .wide{grid-column:1/-1}
+.how .card.a{border-top:8px solid var(--ar)}.how .card.l{border-top:8px solid var(--li)}
+.how h3{margin:0 0 8px;font-size:20px;font-weight:900}
+.how p{margin:0 0 10px;font-size:15px}
+.how a{color:var(--berry);font-weight:700}
+table.cmp{border-collapse:collapse;font-size:15px}
+.cmp th,.cmp td{padding:7px 14px;border-bottom:2px solid var(--line);text-align:left}
+.cmp th{font-size:12px;color:var(--mute)}
+.cmp td.g{color:var(--mint);font-weight:700}.cmp td.b{color:var(--berry);font-weight:700}
+pre{margin:0;background:var(--off);border-radius:16px;padding:14px 12px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+.try{margin:0;padding-left:1.3em}
+.try li{margin:4px 0}
+@media(max-width:960px){.wrap{grid-template-columns:1fr}.ops{flex-direction:row;flex-wrap:wrap}}
+@media(max-width:700px){.how{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div>
+    <a class="home-link" href="../">🏠 おうちにもどる</a>
+    <h1>配列と連結リスト</h1>
+    <p class="sub">同じ数の並びに、同じことをする。ずらす配列と、たどる連結リスト、少ない手数で終わるのはどっち？</p>
+  </div>
+  <div class="ctrl">
+    <label for="preset">やること
+      <select id="preset">
+        <option value="head" selected>先頭に入れる ×4</option>
+        <option value="read">いろいろな場所を読む ×4</option>
+        <option value="tail">いちばんうしろに入れる ×4</option>
+        <option value="mix">入れる・消す・読む いろいろ</option>
+      </select>
+    </label>
+    <button id="shuffle" type="button">数をかえる</button>
+    <label for="sp">速さ
+      <input id="sp" type="range" min="0" max="100" value="45">
+    </label>
+    <button id="back" type="button">1手戻る</button>
+    <button id="step" type="button">1手進む</button>
+    <button id="go" class="btn-main" type="button">スタート</button>
+    <button id="rs" type="button">リセット</button>
+  </div>
+</header>
+
+<div class="banner" id="res" aria-live="polite" data-stable></div>
+
+<main class="band wrap">
+  <div class="lanes">
+    <section class="card lane ar" aria-label="配列">
+      <div class="head">
+        <div class="tag"><i></i>配列<small>番号つきの、となりあった箱</small><span class="rank"></span></div>
+        <div class="cnt"><span class="k">0</span><small>手</small></div>
+      </div>
+      <p class="say" data-stable></p>
+      <div class="arr" id="arr"></div>
+    </section>
+    <section class="card lane li" aria-label="連結リスト">
+      <div class="head">
+        <div class="tag"><i></i>連結リスト<small>矢印でつながった箱</small><span class="rank"></span></div>
+        <div class="cnt"><span class="k">0</span><small>手</small></div>
+      </div>
+      <p class="say" data-stable></p>
+      <div class="list" id="list"></div>
+      <div class="memo">それぞれの箱は「中身」と「次の箱はどこ？（矢印）」をもっている。番号はついていないので、先頭から矢印をたどるしかない。</div>
+    </section>
+  </div>
+  <aside class="side">
+    <div class="card">
+      <small>やることリスト（2つとも同じ）</small>
+      <div class="ops" id="ops"></div>
+    </div>
+  </aside>
+</main>
+
+<div class="legend">
+  <span style="--k:var(--pinkSoft);--b:var(--pink)">いま見ている箱</span>
+  <span style="--k:var(--pink)">いま動かした・入れた箱</span>
+  <span style="--k:var(--pink)">書きかえた矢印</span>
+  <span>👆 ＝ たどっているところ</span>
+  <span>Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
+</div>
+
+<section class="band" aria-labelledby="howTitle">
+  <h2 id="howTitle">しくみをのぞいてみよう</h2>
+  <div class="how">
+    <article class="card a">
+      <h3>配列</h3>
+      <p>箱がすきまなく<b>となりあって並んでいて、番号（a[0], a[1], …）</b>がついている。だから「a[3] を読む」は、番号から場所を計算して<b>一発</b>。</p>
+      <p>そのかわり、まん中や先頭に入れたり消したりすると、<b>うしろの箱を全部1つずつずらす</b>必要がある。箱が n こなら、最大 n 回ずらす。</p>
+    </article>
+    <article class="card a">
+      <h3>Pythonで書くと（配列＝リスト）</h3>
+<pre>a = [10, 20, 30, 40]
+
+print(a[2])         # 読む → 30（一発）
+a.insert(0, 5)      # 先頭に入れる（全部を右へずらす）
+a.pop(1)            # a[1] を消す（うしろを左へずらす）
+a.append(50)        # うしろに入れる（ずらさない）
+print(a)            # [5, 20, 30, 40, 50]</pre>
+    </article>
+    <article class="card l">
+      <h3>連結リスト</h3>
+      <p>箱は<b>メモリのあちこち</b>にあって、それぞれが「次の箱はここだよ」という<b>矢印（ポインタ）</b>をもっている。</p>
+      <p>入れる・消すは、<b>矢印を1〜2本つけかえるだけ</b>。ほかの箱は動かさない。でも番号がないので、「3番目」に行くには<b>先頭から矢印を3回たどる</b>しかない。</p>
+    </article>
+    <article class="card l">
+      <h3>Pythonで書くと（連結リスト）</h3>
+<pre>class Node:
+    def __init__(self, v, nxt=None):
+        self.value = v
+        self.next = nxt       # 次の箱への矢印
+
+head = Node(10, Node(20, Node(30)))   # 10 → 20 → 30
+
+head = Node(5, head)          # 先頭に入れる：矢印1本で OK
+
+def get(head, i):             # i 番目を読む：たどるしかない
+    node = head
+    for _ in range(i):
+        node = node.next
+    return node.value
+
+def insert_after(node, v):    # node のうしろに入れる
+    node.next = Node(v, node.next)   # 矢印を2本つけかえるだけ</pre>
+    </article>
+    <article class="card wide">
+      <h3>どっちが得意？</h3>
+      <table class="cmp">
+        <thead><tr><th>やること</th><th>配列</th><th>連結リスト</th></tr></thead>
+        <tbody>
+          <tr><td>i 番目を読む</td><td class="g">一発（O(1)）</td><td class="b">i 回たどる（O(n)）</td></tr>
+          <tr><td>先頭に入れる・消す</td><td class="b">全部ずらす（O(n)）</td><td class="g">矢印をつけかえるだけ（O(1)）</td></tr>
+          <tr><td>まん中に入れる・消す</td><td class="b">うしろをずらす（O(n)）</td><td>そこまでたどる（O(n)）＋つけかえ</td></tr>
+          <tr><td>うしろに入れる</td><td class="g">ずらさない（O(1)）</td><td class="b">うしろまでたどる（O(n)）※</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px">※「いちばんうしろの箱」の矢印も覚えておけば、連結リストでも一発になるよ。<a href="../stack-queue/">キュー</a>（deque）はこのくふうで、先頭からもうしろからも一発で出し入れできる。<a href="../hash/">ハッシュ法</a>の「同じ場所につなげる」くさりも、連結リストだよ。</p>
+    </article>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin:0 0 6px;font-size:20px;font-weight:900">ためしてみよう</h3>
+    <ol class="try">
+      <li>「先頭に入れる ×4」で、配列は1回入れるのに何回ずらしている？ 箱がふえると、どうなる？</li>
+      <li>「いろいろな場所を読む」で、連結リストが a[5] を読むには何回たどる？</li>
+      <li>「いちばんうしろに入れる」だと、どっちが速い？ 表の ※ のくふうを入れたらどうなる？</li>
+      <li>連結リストで箱を消すとき、消える箱の中身はさわっていない。どうして消えたことになるんだろう？</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="foot">アルゴリズムのおへや ・ B1F データ構造</footer>
+
+<script src="../common/stable.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+let seed = 11, timer = null, base = [], ops = [], CAP = 12;
+let lanes = [], steps = 0, quiet = false, finished = false, arrive = [], guess = null;
+const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const NAME = { ar: "配列", li: "連結リスト" };
+
+/* ---------- 数とやること ---------- */
+function makeBase() {
+  const set = new Set();
+  while (set.size < 6) set.add(10 + Math.floor(rand() * 90));
+  base = [...set];
+}
+function newVal(used) { let v; do { v = 10 + Math.floor(rand() * 90); } while (used.has(v)); used.add(v); return v; }
+function makeOps() {
+  const p = $("#preset").value, used = new Set(base);
+  let len = base.length;
+  ops = [];
+  if (p === "head") for (let i = 0; i < 4; i++) { ops.push({ t: "ins", i: 0, v: newVal(used) }); len++; }
+  else if (p === "tail") for (let i = 0; i < 4; i++) { ops.push({ t: "ins", i: len, v: newVal(used) }); len++; }
+  else if (p === "read") { const idx = [4, 1, 5, 3]; for (const i of idx) ops.push({ t: "get", i }); }
+  else {
+    const kinds = ["ins", "get", "del", "ins", "get", "del"];
+    for (const t of kinds) {
+      if (t === "ins") { const i = Math.floor(rand() * (len + 1)); ops.push({ t, i, v: newVal(used) }); len++; }
+      else { const i = Math.floor(rand() * len); ops.push({ t, i }); if (t === "del") len--; }
+    }
+  }
+  CAP = Math.max(base.length, ...ops.reduce((acc, o) => { const l = acc.l + (o.t === "ins" ? 1 : o.t === "del" ? -1 : 0); acc.l = l; acc.m.push(l); return acc; }, { l: base.length, m: [] }).m) + 1;
+}
+const opText = o => o.t === "ins" ? `[${o.i}] に <b>${o.v}</b> を入れる` : o.t === "del" ? `[${o.i}] を消す` : `[${o.i}] を読む`;
+
+/* ---------- 配列（1手ずつ） ---------- */
+function* arrayRun(L) {
+  for (let q = 0; q < ops.length; q++) {
+    const o = ops[q]; L.q = q;
+    const a = L.a;
+    if (o.t === "get") {
+      L.k++; L.fl = { [o.i]: "look" };
+      L.say = `a[${o.i}] の場所は番号から計算できるので、<b>一発</b>で読める → <b>${a[o.i]}</b>`;
+      yield;
+    } else if (o.t === "ins") {
+      for (let j = L.n - 1; j >= o.i; j--) {
+        a[j + 1] = a[j]; a[j] = null; L.k++;
+        L.fl = { [j + 1]: "move", [j]: "from" };
+        L.say = `a[${o.i}] をあけるために、a[${j}] の <b>${a[j + 1]}</b> を右へ1つずらす`;
+        yield;
+      }
+      a[o.i] = o.v; L.n++; L.k++;
+      L.fl = { [o.i]: "new" };
+      L.say = o.i === L.n - 1 ? `いちばんうしろはもう空いているので、ずらさずに <b>${o.v}</b> を入れる` : `あいた a[${o.i}] に <b>${o.v}</b> を入れる`;
+      yield;
+    } else {
+      const v = a[o.i]; L.k++;
+      L.fl = { [o.i]: "del" };
+      L.say = `a[${o.i}] の <b>${v}</b> を消す → すきまができた`;
+      a[o.i] = null;
+      yield;
+      for (let j = o.i + 1; j < L.n; j++) {
+        a[j - 1] = a[j]; a[j] = null; L.k++;
+        L.fl = { [j - 1]: "move", [j]: "from" };
+        L.say = `すきまをうめるために、a[${j}] の <b>${a[j - 1]}</b> を左へ1つずらす`;
+        yield;
+      }
+      L.n--;
+    }
+  }
+}
+/* ---------- 連結リスト（1手ずつ） ---------- */
+function* listRun(L) {
+  for (let q = 0; q < ops.length; q++) {
+    const o = ops[q]; L.q = q;
+    L.list = L.list.filter(x => !x.del);  // さっき外した箱は、もうどこからもたどれない
+    const ls = L.list;
+    const walk = function* (to, read) {  // 先頭から to 番目までたどる
+      for (let h = 0; h <= to; h++) {
+        L.k++; L.at = h; L.fl = { [h]: "look" }; L.arrowHot = h > 0 ? h - 1 : -2;
+        L.say = h === 0 ? `<b>先頭</b>の箱から見る（${ls[0].v}）` : `矢印をたどって、次の箱へ（[${h}]：${ls[h].v}）`;
+        if (read && h === to) L.say += ` → [${to}] は <b>${ls[to].v}</b>。${to ? `${to} 回たどってやっと着いた` : ""}`;
+        yield;
+      }
+    };
+    L.arrowHot = -1;
+    if (o.t === "get") {
+      yield* walk(o.i, true);
+    } else if (o.t === "ins") {
+      if (o.i > 0) yield* walk(o.i - 1);
+      const nd = { v: o.v, tmp: true };
+      ls.splice(o.i, 0, nd);
+      L.k++; L.at = -1; L.fl = { [o.i]: "tmp" }; L.arrowHot = o.i;
+      L.say = o.i < ls.length - 1 ? `新しい箱 <b>${o.v}</b> を作って、その矢印を次の箱 ${ls[o.i + 1].v} に向ける` : `新しい箱 <b>${o.v}</b> を作る（次の箱はないので、矢印はどこも向かない）`;
+      yield;
+      nd.tmp = false; L.k++; L.fl = { [o.i]: "new" }; L.arrowHot = o.i - 1;
+      L.say = o.i === 0 ? `<b>先頭</b>の矢印を、新しい箱 ${o.v} に向けかえる。ほかの箱は動かさない！` : `前の箱 ${ls[o.i - 1].v} の矢印を、新しい箱 ${o.v} に向けかえる。ほかの箱は動かさない！`;
+      yield;
+    } else {
+      if (o.i > 0) yield* walk(o.i - 1);
+      const v = ls[o.i].v;
+      ls[o.i].del = true;
+      L.k++; L.at = -1; L.fl = { [o.i]: "del" }; L.arrowHot = o.i - 1;
+      L.say = o.i === 0 ? `<b>先頭</b>の矢印を、${v} をとばして次の箱に向けかえる → ${v} はもうたどれないので、消えたのと同じ` : `前の箱 ${ls[o.i - 1].v} の矢印を、${v} をとばして次の箱に向けかえる → ${v} はもうたどれないので、消えたのと同じ`;
+      yield;
+    }
+  }
+}
+
+function fresh(key) {
+  const L = { key, el: document.querySelector(".lane." + key), k: 0, q: -1, fl: {}, say: "", done: false, at: -1, arrowHot: -1 };
+  if (key === "ar") { L.a = Array(CAP).fill(null); base.forEach((v, i) => L.a[i] = v); L.n = base.length; L.gen = arrayRun(L); }
+  else { L.list = base.map(v => ({ v })); L.gen = listRun(L); }
+  return L;
+}
+
+/* ---------- 画面 ---------- */
+function paint(L) {
+  if (L.key === "ar") {
+    const el = $("#arr");
+    el.style.gridTemplateColumns = `repeat(${CAP},minmax(0,1fr))`;
+    el.innerHTML = L.a.map((v, i) => `<div class="cell${v === null && L.fl[i] !== "del" ? " empty" : ""}${L.fl[i] ? " " + L.fl[i] : ""}">${v ?? (L.fl[i] === "del" ? "" : "")}<em>[${i}]</em></div>`).join("");
+  } else {
+    const ls = L.list;
+    let h = `<span class="headp">先頭</span><span class="arw${L.arrowHot === -2 || L.arrowHot === -1 && false ? "" : ""}${L.arrowHot === -1 && (L.fl[0] === "new" || L.fl[0] === "del") ? " hot" : ""}"></span>`;
+    // 先頭の矢印が書きかわるとき（-1）をピンクに
+    h = `<span class="headp">先頭</span><span class="arw${L.arrowHot === -1 && ["new", "del"].includes(L.fl[0]) ? " hot" : ""}"></span>`;
+    ls.forEach((nd, i) => {
+      const c = "node" + (nd.tmp ? " tmp" : "") + (nd.del ? " del" : "") + (L.fl[i] && !nd.tmp && !nd.del ? " " + L.fl[i] : "");
+      h += `<div class="${c}"><b>${nd.v}</b><span class="nx">●</span>${i === L.at ? '<span class="finger">👆</span>' : ""}</div>`;
+      if (i < ls.length - 1) h += `<span class="arw${L.arrowHot === i ? " hot" : ""}"></span>`;
+    });
+    h += `<span class="arw"></span><span class="tail">おわり</span>`;
+    $("#list").innerHTML = h;
+  }
+  L.el.querySelector(".k").textContent = L.k;
+  L.el.querySelector(".say").innerHTML = L.say;
+}
+function paintOps() {
+  const qa = lanes[0].q, ql = lanes[1].q;
+  $("#ops").innerHTML = ops.map((o, q) => `<div class="op">${opText(o)}<div class="m">` +
+    `<span class="${q === qa && !lanes[0].done ? "a" : ""}">${q < qa || lanes[0].done ? "配列 ✓" : q === qa ? "配列 ▶" : "配列"}</span>` +
+    `<span class="${q === ql && !lanes[1].done ? "l" : ""}">${q < ql || lanes[1].done ? "リスト ✓" : q === ql ? "リスト ▶" : "リスト"}</span></div></div>`).join("");
+}
+
+/* ---------- 進め方 ---------- */
+function tick() {
+  if (finished) return false;
+  steps++;
+  for (const L of lanes) {
+    if (L.done) continue;
+    const r = L.gen.next();
+    if (r.done) {
+      L.done = true; L.fl = {}; L.at = -1; L.arrowHot = -9;
+      if (L.list) L.list = L.list.filter(x => !x.del);
+      L.say = `ぜんぶ終わった！ <b>${L.k} 手</b>`;
+      arrive.push(L);
+      L.el.querySelector(".rank").textContent = arrive.length === 1 ? "先に終わった！" : "終わった";
+      if (arrive.length === 1 && lanes.some(x => !x.done)) $("#res").innerHTML = `<span>${NAME[L.key]}が先に終わった！（${L.k} 手）</span><span class="note">もう一方はまだ作業中…</span>`;
+    }
+    if (!quiet) paint(L);
+  }
+  if (!quiet) paintOps();
+  if (lanes.every(L => L.done)) { finish(); return false; }
+  return true;
+}
+function finish() {
+  finished = true; stop();
+  const [a, l] = lanes;
+  const w = a.k < l.k ? "ar" : a.k > l.k ? "li" : "tie";
+  let hit = "";
+  if (guess) hit = (guess === w || w === "tie") ? "予想あたり！ 🎉　" : "予想はずれ…！　";
+  $("#res").innerHTML = `<span>${hit}${w === "tie" ? "引き分け！" : NAME[w] + "の勝ち！"}</span><span>配列 <span class="k">${a.k}</span> 手</span><span>連結リスト <span class="k">${l.k}</span> 手</span>` +
+    `<span class="note">${{ head: "先頭に入れるのは、連結リストが得意", read: "番号で読むのは、配列が得意", tail: "うしろに入れるのは、配列が得意（ずらさなくていい）", mix: "どっちが得意かは、やることしだい" }[$("#preset").value]}</span>`;
+  $("#go").textContent = "もう一度";
+}
+function showGuess() {
+  $("#res").innerHTML = `<span>このやることリスト、少ない手数で終わるのはどっち？</span><span class="guess">` +
+    Object.entries(NAME).map(([g, v]) => `<button type="button" data-g="${g}" aria-pressed="${guess === g}">${v}</button>`).join("") + `</span>`;
+}
+function reset() {
+  stop();
+  steps = 0; arrive = []; finished = false;
+  lanes = ["ar", "li"].map(fresh);
+  lanes[0].say = "番号つきの箱が、すきまなく並んでいる。";
+  lanes[1].say = "箱どうしが矢印でつながっている。先頭からたどっていく。";
+  for (const L of lanes) { L.el.querySelector(".rank").textContent = ""; paint(L); }
+  paintOps();
+  $("#go").textContent = "スタート";
+  showGuess();
+  stableText(m => {
+    const w = () => { lanes.forEach(L => L.el.querySelector(".say").innerHTML = L.say); m(); };
+    quiet = true; let g = 0; do { w(); } while (tick() && g++ < 30000); w(); quiet = false;
+  }, () => reset());
+}
+function back() {
+  stop();
+  if (steps === 0) return;
+  const t = steps - 1;
+  reset();
+  quiet = true; for (let i = 0; i < t; i++) tick(); quiet = false;
+  lanes.forEach(paint); paintOps();
+  if (t > 0 && arrive.length === 0) $("#res").innerHTML = (guess ? `<span>予想：${NAME[guess]}</span>` : "") + "<span>1手ずつ見てみよう</span>";
+  $("#go").textContent = t ? "再開" : "スタート";
+}
+const delay = () => Math.round(1500 * Math.pow(0.955, +$("#sp").value)) + 20;
+function loop() { if (tick()) timer = setTimeout(loop, delay()); }
+function stop() { clearTimeout(timer); timer = null; }
+function toggle() {
+  if (finished) reset();
+  if (steps === 0 && !timer) $("#res").innerHTML = guess ? `<span>予想：${NAME[guess]}　よーい、どん！</span>` : "<span>よーい、どん！</span>";
+  if (timer) { stop(); $("#go").textContent = "再開"; }
+  else { $("#go").textContent = "一時停止"; loop(); }
+}
+function newOps() { makeOps(); guess = null; reset(); }
+
+$("#go").addEventListener("click", toggle);
+$("#step").addEventListener("click", () => {
+  stop();
+  if (!finished) { if (steps === 0) $("#res").innerHTML = "<span>1手ずつ進めてみよう</span>"; $("#go").textContent = "再開"; tick(); }
+});
+$("#back").addEventListener("click", back);
+$("#rs").addEventListener("click", reset);
+$("#preset").addEventListener("change", newOps);
+$("#shuffle").addEventListener("click", () => { makeBase(); newOps(); });
+$("#res").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; guess = b.dataset.g; showGuess(); });
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,select")) return;
+  if (e.target.matches("button") && e.code === "Space") return;
+  if (e.code === "Space") { e.preventDefault(); toggle(); }
+  else if (e.key === "ArrowRight") $("#step").click();
+  else if (e.key === "ArrowLeft") back();
+  else if (e.key === "r" || e.key === "R") reset();
+});
+
+makeBase(); newOps();
+}
+</script>
+<script src="../common/copy.js"></script>
+</body>
+</html>

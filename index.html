@@ -49,6 +49,11 @@
 /* 地面 */
 .ground{height:18px;margin:0 -12px;border-radius:999px;background:var(--mintSoft);border:2.5px solid color-mix(in srgb,var(--mint) 40%,transparent);margin-top:-6px;position:relative;z-index:-1}
 
+.basement{border-top:3px solid var(--line);border-radius:var(--round);margin-top:-6px;
+  background:light-dark(#f7ece4,#2e1d24);border-color:light-dark(#ead6c8,#4a3038);box-shadow:0 8px 0 light-dark(#ead6c8,#4a3038)}
+.basement .plate{background:light-dark(#f1e0d4,#3a2530);border-right-color:light-dark(#ead6c8,#4a3038)}
+.basement .plate .fno{color:light-dark(#8a5a3c,#e2b58f)}
+.basement:empty{display:none}
 .howto{max-width:1100px;margin:28px auto 0;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;color:var(--mute);font-size:14px}
 
 @media(max-width:640px){
@@ -92,12 +97,13 @@
     </svg>
     <div class="body" id="floors"></div>
     <div class="ground"></div>
+    <div class="body basement" id="basement"></div>
   </div>
 
   <p class="howto">
     <span class="pill">ピンクのドア</span>あそべるおへや
     <span class="pill" style="background:var(--off);color:var(--mute)">点線のドア</span>じゅんびちゅう
-    <span>はじめての人は 1F からどうぞ</span>
+    <span>はじめての人は B1F（地下）からどうぞ</span>
   </p>
 </main>
 
@@ -140,14 +146,20 @@ const FLOORS = [
     rooms: [
       { name: "線形探索 vs 二分探索", desc: "端から順に？ 真ん中から半分に？ 同時にスタート！", href: "linear-binary/" },
       { name: "二分探索木", desc: "小さいのは左、大きいのは右にしまう木", href: "bst/" },
+      { name: "平衡木（AVL木）", desc: "かたむいたら「回転」して、高さをそろえる", href: "avl/" },
       { name: "ハッシュ法", desc: "計算で「しまう場所」を一発で決める", href: "hash/" },
+    ]},
+  { no: "B1F", name: "データ構造", desc: "データのしまい方の基本（おうちの土台）", under: true,
+    rooms: [
+      { name: "スタックとキュー", desc: "お皿の山とレジの行列。出てくる順番は？", href: "stack-queue/" },
+      { name: "配列と連結リスト", desc: "ずらす？ たどる？ 入れる・消す・読むで対決", href: "linked-list/" },
     ]},
 ];
 
 /* ---------- ここから下は表示のしくみ（さわらなくてOK） ---------- */
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 let done = 0, all = 0;
-document.getElementById("floors").innerHTML = FLOORS.map(f => `
+const floorHTML = f => `
   <section class="floor" aria-label="${esc(f.no)} ${esc(f.name)}">
     <div class="plate">
       <span class="fno">${esc(f.no)}</span>
@@ -164,7 +176,10 @@ document.getElementById("floors").innerHTML = FLOORS.map(f => `
         return `<div class="door soon"><b>${esc(r.name)}</b><small>${esc(r.desc)}</small><span class="tag">じゅんびちゅう…</span></div>`;
       }).join("")}
     </div>
-  </section>`).join("");
+  </section>`;
+// 地上の階は #floors に、地下（under: true）は地面の下の #basement に
+document.getElementById("floors").innerHTML = FLOORS.filter(f => !f.under).map(floorHTML).join("");
+document.getElementById("basement").innerHTML = FLOORS.filter(f => f.under).map(floorHTML).join("");
 document.getElementById("done").textContent = done;
 document.getElementById("all").textContent = all;
 </script>

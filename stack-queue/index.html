@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>スタックとキュー ― アルゴリズムのおへや</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+:root{--st:var(--pink);--stSoft:var(--pinkSoft);--qu:light-dark(#7a5bd0,#c3a8f5);--quSoft:light-dark(#ece6fb,#3a2f55)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 230px;gap:16px;align-items:stretch;padding-top:0}
+.lane{--c:var(--st);--cs:var(--stSoft);display:flex;flex-direction:column}
+.lane.qu{--c:var(--qu);--cs:var(--quSoft)}
+.lane.card{padding:14px 18px 16px}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+.tag{font-weight:900;font-size:clamp(19px,2vw,24px);display:flex;align-items:center;gap:8px}
+.tag i{width:14px;height:14px;border-radius:50%;background:var(--c)}
+.tag small{font-size:13px;color:var(--mute);font-weight:700}
+.say{color:var(--mute);font-size:15px;margin:2px 0 8px}
+.say b{color:var(--ink)}
+
+/* 中身 */
+.box{flex:1;display:flex;border-radius:20px;background:var(--off);border:2px dashed var(--line);position:relative;min-height:300px}
+.it{width:62px;height:52px;border-radius:14px;background:var(--panel);border:2.5px solid var(--line);display:flex;align-items:center;justify-content:center;
+  font-size:28px;position:relative;flex:none;transition:transform .2s,background .15s}
+.it sub{position:absolute;right:4px;bottom:2px;font:700 11px/1 var(--num);color:var(--mute)}
+.it.new{background:var(--cs);border-color:var(--c);animation:pop .3s ease-out}
+.it.pick{border-color:var(--c);border-width:3.5px;background:var(--cs);transform:translateY(-6px)}
+.qu .it.pick{transform:translateX(-6px) translateY(-4px)}
+@keyframes pop{0%{transform:scale(.5)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+/* スタック：下から上に積む */
+.st .box{flex-direction:column-reverse;align-items:center;justify-content:flex-start;gap:6px;padding:12px 0 22px}
+.st .box::before{content:"";position:absolute;left:50%;bottom:6px;width:96px;height:8px;margin-left:-48px;border-radius:99px;background:var(--line)}
+.st .mouth{text-align:center;font-size:13px;font-weight:700;color:var(--c);margin-bottom:4px}
+/* キュー：左が先頭（出口）、右が最後尾（入口） */
+.qu .box{flex-direction:row;align-items:center;gap:6px;padding:0 12px;min-height:120px;flex:none;margin-top:30px}
+.qu .ends{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--c);margin-top:6px}
+.qu .pic{flex:1;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--mute);text-align:center;line-height:1.7}
+.st .pic{display:none}
+
+.outrow{margin-top:12px}
+.outrow small{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
+.outs{display:flex;gap:4px;flex-wrap:wrap;min-height:44px;align-items:center}
+.outs .it{width:44px;height:40px;font-size:22px;border-radius:10px}
+.outs .it.new{background:var(--c);border-color:var(--c)}
+.outs .it.new sub{color:#fff}
+
+/* やることリスト */
+.side .card{padding:14px 16px;height:100%}
+.side small{display:block;font-size:13px;color:var(--mute);margin-bottom:8px}
+.ops{display:flex;flex-direction:column;gap:4px;max-height:420px;overflow:auto}
+.op{font-size:14px;border-radius:12px;padding:5px 10px;background:var(--off);border:2px solid var(--line);display:flex;gap:6px;align-items:center}
+.op .e{font-size:18px}
+.op.done{opacity:.4}
+.op.now{border-color:var(--berry);background:var(--berrySoft)}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin:0 max(3vw,16px) 14px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;background:var(--k);border:2px solid var(--b,transparent)}
+
+.banner .k{font:700 1.4em/1 var(--num)}
+.banner .note{font-weight:500;font-size:16px;opacity:.9}
+.banner .row{display:flex;gap:2px;font-size:24px}
+.guess{display:flex;flex-wrap:wrap;gap:8px}
+.guess button{background:transparent;color:#fff;border-color:rgba(255,255,255,.6);min-height:38px;font-size:15px}
+.guess button[aria-pressed=true]{background:#fff;color:var(--berry);border-color:#fff}
+
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.how .wide{grid-column:1/-1}
+.how .card.s{border-top:8px solid var(--st)}.how .card.q{border-top:8px solid var(--qu)}
+.how h3{margin:0 0 8px;font-size:20px;font-weight:900}
+.how p,.how ul{margin:0 0 10px;font-size:15px}
+.how ul{padding-left:1.3em}
+.how a{color:var(--berry);font-weight:700}
+pre{margin:0;background:var(--off);border-radius:16px;padding:14px 12px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+.try{margin:0;padding-left:1.3em}
+.try li{margin:4px 0}
+@media(max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.side{grid-column:1/-1}.ops{flex-direction:row;flex-wrap:wrap;max-height:none}}
+@media(max-width:700px){.wrap{grid-template-columns:1fr}.how{grid-template-columns:1fr}.st .box{min-height:220px}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div>
+    <a class="home-link" href="../">🏠 おうちにもどる</a>
+    <h1>スタックとキュー</h1>
+    <p class="sub">同じおやつを、同じ順番で入れたり出したり。お皿の山（スタック）とレジの行列（キュー）で、出てくる順番はどうちがう？</p>
+  </div>
+  <div class="ctrl">
+    <label for="mode">やることの並び
+      <select id="mode"><option value="all" selected>ぜんぶ入れてから、ぜんぶ出す</option><option value="mix">入れたり出したり</option></select>
+    </label>
+    <label for="cnt">おやつの数
+      <select id="cnt"><option>4</option><option selected>5</option><option>7</option></select>
+    </label>
+    <button id="shuffle" type="button">並びをかえる</button>
+    <label for="sp">速さ
+      <input id="sp" type="range" min="0" max="100" value="40">
+    </label>
+    <button id="back" type="button">1手戻る</button>
+    <button id="step" type="button">1手進む</button>
+    <button id="go" class="btn-main" type="button">スタート</button>
+    <button id="rs" type="button">リセット</button>
+  </div>
+</header>
+
+<main class="band wrap">
+  <section class="card lane st" aria-label="スタック">
+    <div class="head"><div class="tag"><i></i>スタック<small>お皿の山</small></div></div>
+    <p class="say" data-stable></p>
+    <div class="mouth">⬇⬆ 出し入れは、いちばん上だけ</div>
+    <div class="box" id="boxS"></div>
+    <div class="outrow"><small>出てきた順番 →</small><div class="outs" id="outS"></div></div>
+  </section>
+  <section class="card lane qu" aria-label="キュー">
+    <div class="head"><div class="tag"><i></i>キュー<small>レジの行列</small></div></div>
+    <p class="say" data-stable></p>
+    <div class="box" id="boxQ"></div>
+    <div class="ends"><span>⬅ 出口（先頭）から出る</span><span>入口（最後尾）に並ぶ ⬅</span></div>
+    <div class="pic">先に並んだ人から順番にレジへ。<br>あとから来た人は、いちばんうしろに並ぶよ。</div>
+    <div class="outrow"><small>出てきた順番 →</small><div class="outs" id="outQ"></div></div>
+  </section>
+  <aside class="side">
+    <div class="card">
+      <small>やることリスト（2つとも同じ）</small>
+      <div class="ops" id="ops"></div>
+    </div>
+  </aside>
+</main>
+
+<div class="legend">
+  <span style="--k:var(--pinkSoft);--b:var(--pink)">いま入れた・次に出るおやつ</span>
+  <span>おやつの右下の数字 ＝ 入れた順番</span>
+  <span>Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
+</div>
+
+<div class="banner" id="res" aria-live="polite" data-stable></div>
+
+<section class="band" aria-labelledby="howTitle">
+  <h2 id="howTitle">しくみをのぞいてみよう</h2>
+  <div class="how">
+    <article class="card s">
+      <h3>スタック（あとから入れたものが、先に出る）</h3>
+      <p>積み重ねたお皿のように、<b>いちばん上だけ</b>で出し入れする。だから、<b>最後に入れたものが最初に出てくる</b>。英語で LIFO（Last In, First Out）ともいうよ。</p>
+      <ul>
+        <li>ブラウザの「戻る」ボタン（さっき見たページから順に戻る）</li>
+        <li>「元に戻す（Ctrl＋Z）」</li>
+        <li><a href="../bfs-dfs/">深さ優先探索</a>の「つぎに行くマス」のリスト</li>
+      </ul>
+    </article>
+    <article class="card s">
+      <h3>Pythonで書くと（スタック）</h3>
+<pre>stack = []
+
+stack.append("🍙")   # 入れる（いちばん上に積む）
+stack.append("🍪")
+stack.append("🧃")
+
+print(stack.pop())    # 出す → 🧃（いちばん上から）
+print(stack.pop())    # 出す → 🍪
+print(stack[-1])      # のぞく → 🍙（出さずに上を見るだけ）</pre>
+    </article>
+    <article class="card q">
+      <h3>キュー（先に入れたものが、先に出る）</h3>
+      <p>レジの行列のように、<b>うしろに並んで、先頭から出る</b>。だから、<b>入れた順番のまま出てくる</b>。英語で FIFO（First In, First Out）ともいうよ。</p>
+      <ul>
+        <li>プリンターの印刷待ち、チケットの順番待ち</li>
+        <li>キーボードで打った文字が、打った順に表示される</li>
+        <li><a href="../bfs-dfs/">幅優先探索</a>の「つぎに行くマス」のリスト</li>
+      </ul>
+    </article>
+    <article class="card q">
+      <h3>Pythonで書くと（キュー）</h3>
+<pre>from collections import deque
+
+queue = deque()
+
+queue.append("🍙")    # 入れる（うしろに並ぶ）
+queue.append("🍪")
+queue.append("🧃")
+
+print(queue.popleft())  # 出す → 🍙（先頭から）
+print(queue.popleft())  # 出す → 🍪
+print(queue[0])         # のぞく → 🧃（先頭を見るだけ）</pre>
+      <p style="margin-top:8px;font-size:13px;color:var(--mute)">ふつうのリストで <code>pop(0)</code> を使うと、先頭を消したあと全部を1つずつ前にずらすので遅い。<code>deque</code> なら一瞬だよ（<a href="../linked-list/">配列と連結リスト</a>のおへやで、そのわけが見られるよ）。</p>
+    </article>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin:0 0 6px;font-size:20px;font-weight:900">ためしてみよう</h3>
+    <ol class="try">
+      <li>「ぜんぶ入れてから、ぜんぶ出す」で、スタックから出てくる順番は、入れた順番とどうちがう？</li>
+      <li>「入れたり出したり」にすると、スタックとキューで出てくる順番は同じになる？</li>
+      <li>迷路のおへやの幅優先・深さ優先探索は、リストの使い方がちがうだけ。どっちがスタックで、どっちがキューだった？</li>
+      <li>ブラウザの「戻る」「進む」は、スタックが2つあると作れる。どう使えばいいかな？</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="foot">アルゴリズムのおへや ・ B1F データ構造</footer>
+
+<script src="../common/stable.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const SNACKS = ["🍙", "🍪", "🧃", "🍓", "🍫", "🥪", "🍮", "🍩"];
+let seed = 7, timer = null, ops = [], items = [];
+let S, gen, pending, steps = 0, quiet = false, done = false, guess = null, mode = "all";
+const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+/* ---------- やることリスト ---------- */
+function makeOps() {
+  mode = $("#mode").value;
+  const k = +$("#cnt").value;
+  const pool = SNACKS.slice();
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  items = pool.slice(0, k).map((e, i) => ({ e, no: i + 1 }));
+  ops = [];
+  if (mode === "all") { for (const it of items) ops.push({ t: "in", it }); for (let i = 0; i < k; i++) ops.push({ t: "out" }); }
+  else {
+    // 入れたり出したり（中身があるときだけ出す。最後は全部出す）
+    let inside = 0, q = 0;
+    while (q < k) {
+      if (inside > 0 && rand() < .42) { ops.push({ t: "out" }); inside--; }
+      else { ops.push({ t: "in", it: items[q++] }); inside++; }
+    }
+    while (inside-- > 0) ops.push({ t: "out" });
+  }
+}
+function result() {  // 予想用：出てくる順番
+  const st = [], qu = [], oS = [], oQ = [];
+  for (const o of ops) { if (o.t === "in") { st.push(o.it); qu.push(o.it); } else { oS.push(st.pop()); oQ.push(qu.shift()); } }
+  return { oS, oQ };
+}
+
+/* ---------- 1手ずつ（2つとも同じ手で動く） ---------- */
+function* run() {
+  for (let q = 0; q < ops.length; q++) {
+    const o = ops[q];
+    if (o.t === "in") yield { t: "in", q, it: o.it };
+    else { yield { t: "pick", q }; yield { t: "out", q }; }
+  }
+  yield { t: "end" };
+}
+function fresh() { return { st: [], qu: [], oS: [], oQ: [], q: -1, flash: {}, sayS: "", sayQ: "" }; }
+function apply(e) {
+  S.flash = {};
+  S.q = e.q ?? S.q;
+  if (e.t === "in") {
+    S.st.push(e.it); S.qu.push(e.it);
+    S.flash = { newS: true, newQ: true };
+    S.sayS = `${e.it.e} を<b>いちばん上</b>に積む`;
+    S.sayQ = `${e.it.e} を行列の<b>いちばんうしろ</b>に並べる`;
+  } else if (e.t === "pick") {
+    const a = S.st[S.st.length - 1], b = S.qu[0];
+    S.flash = { pickS: true, pickQ: true };
+    S.sayS = `出せるのは<b>いちばん上</b>だけ → ${a.e}（<b>${a.no}番目</b>に入れた、いちばん新しいもの）`;
+    S.sayQ = `出せるのは<b>先頭</b>だけ → ${b.e}（<b>${b.no}番目</b>に入れた、いちばん古いもの）`;
+  } else if (e.t === "out") {
+    const a = S.st.pop(), b = S.qu.shift();
+    S.oS.push(a); S.oQ.push(b);
+    S.flash = { outS: true, outQ: true };
+    S.sayS = `${a.e} を取り出した！`;
+    S.sayQ = `${b.e} を取り出した！`;
+  }
+}
+
+/* ---------- 画面 ---------- */
+const tile = (it, cls = "") => `<div class="it ${cls}">${it.e}<sub>${it.no}</sub></div>`;
+function paint() {
+  const f = S.flash;
+  $("#boxS").innerHTML = S.st.map((it, i) => tile(it, i === S.st.length - 1 ? (f.newS ? "new" : f.pickS ? "pick" : "") : "")).join("");
+  $("#boxQ").innerHTML = S.qu.map((it, i) => tile(it, (i === S.qu.length - 1 && f.newQ) ? "new" : (i === 0 && f.pickQ) ? "pick" : "")).join("");
+  $("#outS").innerHTML = S.oS.map((it, i) => tile(it, i === S.oS.length - 1 && f.outS ? "new" : "")).join("");
+  $("#outQ").innerHTML = S.oQ.map((it, i) => tile(it, i === S.oQ.length - 1 && f.outQ ? "new" : "")).join("");
+  document.querySelector(".st .say").innerHTML = S.sayS;
+  document.querySelector(".qu .say").innerHTML = S.sayQ;
+  $("#ops").innerHTML = ops.map((o, q) => `<div class="op${q < S.q || (done && q === S.q) ? " done" : q === S.q ? " now" : ""}">${o.t === "in" ? `入れる <span class="e">${o.it.e}</span>` : "出す ⬆"}</div>`).join("");
+  const now = $("#ops .now"); if (now && !quiet) now.scrollIntoView({ block: "nearest" });
+}
+function sayOnly() {  // 高さそろえ用
+  document.querySelector(".st .say").innerHTML = S.sayS;
+  document.querySelector(".qu .say").innerHTML = S.sayQ;
+}
+
+/* ---------- 進め方 ---------- */
+function nextEv() { const r = gen.next(); return r.done ? null : r.value; }
+function tick() {
+  if (done) return false;
+  steps++;
+  const e = pending || nextEv(); pending = null;
+  if (e && e.t !== "end") apply(e);
+  const f = nextEv();
+  if (!f || f.t === "end") { finish(); if (!quiet) paint(); return false; }
+  pending = f;
+  if (!quiet) paint();
+  return true;
+}
+const ORDER = { same: "入れた順番のまま", rev: "入れたのと逆の順番", mix: "バラバラ" };
+function kind(arr) {
+  const no = arr.map(it => it.no);
+  if (no.every((v, i) => v === i + 1)) return "same";
+  if (no.every((v, i) => v === no.length - i)) return "rev";
+  return "mix";
+}
+function finish() {
+  done = true; stop(); S.flash = {};
+  const ks = kind(S.oS), same = S.oS.every((it, i) => it === S.oQ[i]);
+  let hit = "";
+  if (guess) hit = (mode === "all" ? guess === ks : guess === (same ? "yes" : "no")) ? "予想あたり！ 🎉　" : "予想はずれ…！　";
+  S.sayS = `ぜんぶ出した！ 出てきたのは<b>${ORDER[ks]}</b>`;
+  S.sayQ = `ぜんぶ出した！ 出てきたのは<b>${ORDER[kind(S.oQ)]}</b>`;
+  $("#res").innerHTML = `<span>${hit}スタック <span class="row">${S.oS.map(i => i.e).join("")}</span></span>` +
+    `<span>キュー <span class="row">${S.oQ.map(i => i.e).join("")}</span></span>` +
+    `<span class="note">スタックは「あとから入れたものが先」、キューは「先に入れたものが先」に出てくるよ</span>`;
+  $("#go").textContent = "もう一度";
+}
+function showGuess() {
+  if (mode === "all")
+    $("#res").innerHTML = `<span>ぜんぶ入れてからぜんぶ出すと、<b>スタック</b>から出てくる順番は？</span><span class="guess">` +
+      Object.entries(ORDER).map(([g, v]) => `<button type="button" data-g="${g}" aria-pressed="${guess === g}">${v}</button>`).join("") + `</span>`;
+  else
+    $("#res").innerHTML = `<span>入れたり出したりすると、スタックとキューから出てくる順番は同じになる？</span><span class="guess">` +
+      [["yes", "同じになる"], ["no", "ちがう"]].map(([g, v]) => `<button type="button" data-g="${g}" aria-pressed="${guess === g}">${v}</button>`).join("") + `</span>`;
+}
+function reset() {
+  stop();
+  S = fresh(); gen = run(); pending = null; steps = 0; done = false;
+  $("#boxS").style.minHeight = (items.length * 58 + 34) + "px";  // いちばん高く積んでも、のびない高さにしておく
+  S.sayS = "お皿の山と同じ。入れるのも出すのも、いちばん上だけ。";
+  S.sayQ = "レジの行列と同じ。うしろに並んで、先頭から出ていく。";
+  $("#go").textContent = "スタート";
+  paint(); showGuess();
+  stableText(m => { quiet = true; let g = 0; const w = () => { sayOnly(); m(); }; do { w(); } while (tick() && g++ < 30000); w(); quiet = false; }, () => reset());
+}
+function back() {
+  stop();
+  if (steps === 0) return;
+  const t = steps - 1;
+  reset();
+  quiet = true; for (let i = 0; i < t; i++) tick(); quiet = false;
+  paint();
+  if (t > 0) $("#res").innerHTML = "<span>1手ずつ見てみよう</span>";
+  $("#go").textContent = t ? "再開" : "スタート";
+}
+const delay = () => Math.round(1700 * Math.pow(0.955, +$("#sp").value)) + 30;
+function loop() { if (tick()) timer = setTimeout(loop, delay()); }
+function stop() { clearTimeout(timer); timer = null; }
+function toggle() {
+  if (done) reset();
+  if (steps === 0 && !timer) $("#res").innerHTML = "<span>スタート！</span>";
+  if (timer) { stop(); $("#go").textContent = "再開"; }
+  else { $("#go").textContent = "一時停止"; loop(); }
+}
+function newAll() { makeOps(); guess = null; reset(); }
+
+$("#go").addEventListener("click", toggle);
+$("#step").addEventListener("click", () => {
+  stop();
+  if (!done) { if (steps === 0) $("#res").innerHTML = "<span>1手ずつ進めてみよう</span>"; $("#go").textContent = "再開"; tick(); }
+});
+$("#back").addEventListener("click", back);
+$("#rs").addEventListener("click", reset);
+for (const id of ["#mode", "#cnt"]) $(id).addEventListener("change", newAll);
+$("#shuffle").addEventListener("click", newAll);
+$("#res").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; guess = b.dataset.g; showGuess(); });
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,select")) return;
+  if (e.target.matches("button") && e.code === "Space") return;
+  if (e.code === "Space") { e.preventDefault(); toggle(); }
+  else if (e.key === "ArrowRight") $("#step").click();
+  else if (e.key === "ArrowLeft") back();
+  else if (e.key === "r" || e.key === "R") reset();
+});
+
+newAll();
+}
+</script>
+<script src="../common/copy.js"></script>
+</body>
+</html>
