@@ -19,6 +19,9 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:17px/1.5 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip}
 .top{background:var(--head);border-radius:0 0 32px 32px;margin-bottom:22px}
+/* ヘッダーのドット柄（common/style.css と同じ） */
+:root{--dot:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.07))}
+.top{background-image:radial-gradient(circle,var(--dot) 0 3.5px,transparent 4px),radial-gradient(circle,var(--dot) 0 3.5px,transparent 4px);background-size:26px 26px;background-position:0 0,13px 13px}
 .band{padding:clamp(16px,2.4vw,32px) max(3vw,16px)}
 .top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
 h1{font-size:clamp(28px,3.6vw,46px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
