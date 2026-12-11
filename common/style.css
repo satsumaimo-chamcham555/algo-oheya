@@ -100,3 +100,15 @@ input[type=range]{width:9em;accent-color:var(--pink);height:44px}
   background-size:26px 26px;
   background-position:0 0,13px 13px;   /* 2枚をずらして水玉に */
 }
+
+/* ---------- 背景のギンガムチェック ----------
+   たて・よこのうすいピンクの帯を重ねて、重なったところが少し濃くなるチェック柄に。
+   ダークモードでは、ほとんど目立たないくらいうすく。 */
+:root{--gingham:light-dark(rgba(255,150,190,.16),rgba(255,150,190,.06))}
+body{
+  background-color:var(--bg);
+  background-image:
+    linear-gradient(90deg,var(--gingham) 50%,transparent 50%),
+    linear-gradient(var(--gingham) 50%,transparent 50%);
+  background-size:36px 36px;
+}

@@ -18,6 +18,8 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:17px/1.5 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip}
+:root{--gingham:light-dark(rgba(255,150,190,.16),rgba(255,150,190,.06))}
+body{background-image:linear-gradient(90deg,var(--gingham) 50%,transparent 50%),linear-gradient(var(--gingham) 50%,transparent 50%);background-size:36px 36px}
 .top{background:var(--head);border-radius:0 0 32px 32px;margin-bottom:22px}
 /* ヘッダーのドット柄（common/style.css と同じ） */
 :root{--dot:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.07))}
@@ -218,7 +220,7 @@ table.cmp{border-collapse:collapse;font-size:15px;margin:6px 0 10px}
 
 <footer class="foot">アルゴリズムのおへや ・ 1F 探索</footer>
 
-<script src="../common/stable.js?v=3"></script>
+<script src="../common/stable.js?v=4"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -365,6 +367,6 @@ ro.observe($('aL'));
 makeData();s=a[Math.floor(n*0.7)];$('s').value=s;reset();
 }
 </script>
-<script src="../common/copy.js?v=3"></script>
+<script src="../common/copy.js?v=4"></script>
 </body>
 </html>
