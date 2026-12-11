@@ -63,6 +63,20 @@
   .rooms{padding:16px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
   .door{min-height:150px}
 }
+/* 屋根：しましまのひさし。はみ出す波・星・雲を見せるため overflow を表示に */
+.roof{overflow:visible;position:relative;z-index:1}
+/* えんとつの雲：小さく生まれて、ふくらみながら右上へ流れて消える */
+.smoke{fill:light-dark(#ffa8cb,#c8619a)}
+.puff{opacity:0;animation:puff 6.6s linear infinite}
+@keyframes puff{
+  0%  {transform:translate(0,0) scale(.35);opacity:0}
+  12% {opacity:.95}
+  70% {opacity:.8}
+  100%{transform:translate(170px,-95px) scale(1.5);opacity:0}
+}
+.puff>g{transform-box:fill-box}
+.puff{transform-box:view-box;transform-origin:790px 20px}
+@media(prefers-reduced-motion:reduce){.puff:first-child{opacity:.9}}
 </style>
 </head>
 <body>
@@ -90,10 +104,49 @@
 <main class="band">
   <div class="house">
     <!-- やね -->
-    <svg class="roof" viewBox="0 0 1000 150" preserveAspectRatio="none" aria-hidden="true">
-      <rect x="760" y="18" width="56" height="80" rx="10" fill="var(--berry)"/>
-      <path d="M500 8 Q512 8 522 16 L990 140 Q998 148 986 150 L14 150 Q2 148 10 140 L478 16 Q488 8 500 8Z" fill="var(--berry)"/>
-      <path d="M500 40 L880 140 L120 140Z" fill="var(--head)"/>
+    <svg class="roof" viewBox="0 -60 1000 266" aria-hidden="true">
+      <!-- えんとつから出るピンクの雲（3つが時間をずらして流れていく） -->
+      <g class="smoke">
+        <g class="puff" style="animation-delay:0.0s"><g transform="translate(772 22)"><circle cx="0" cy="0" r="13"/><circle cx="15" cy="-8" r="17"/><circle cx="32" cy="-2" r="14"/><rect x="-4" y="-4" width="40" height="15" rx="7.5"/></g></g>
+        <g class="puff" style="animation-delay:-2.2s"><g transform="translate(772 22)"><circle cx="0" cy="0" r="13"/><circle cx="15" cy="-8" r="17"/><circle cx="32" cy="-2" r="14"/><rect x="-4" y="-4" width="40" height="15" rx="7.5"/></g></g>
+        <g class="puff" style="animation-delay:-4.4s"><g transform="translate(772 22)"><circle cx="0" cy="0" r="13"/><circle cx="15" cy="-8" r="17"/><circle cx="32" cy="-2" r="14"/><rect x="-4" y="-4" width="40" height="15" rx="7.5"/></g></g>
+      </g>
+      <!-- えんとつ -->
+      <rect x="760" y="40" width="54" height="100" rx="10" fill="var(--berry)"/>
+      <rect x="754" y="36" width="66" height="18" rx="9" fill="var(--berry)"/>
+      <!-- しましまの屋根（てっぺんから広がる14本） -->
+      <path d="M500 28 L97.1 200 L30.0 200Z" fill="var(--pink)"/>
+      <path d="M500 28 L164.3 200 L97.1 200Z" fill="var(--panel)"/>
+      <path d="M500 28 L231.4 200 L164.3 200Z" fill="var(--pink)"/>
+      <path d="M500 28 L298.6 200 L231.4 200Z" fill="var(--panel)"/>
+      <path d="M500 28 L365.7 200 L298.6 200Z" fill="var(--pink)"/>
+      <path d="M500 28 L432.9 200 L365.7 200Z" fill="var(--panel)"/>
+      <path d="M500 28 L500.0 200 L432.9 200Z" fill="var(--pink)"/>
+      <path d="M500 28 L567.1 200 L500.0 200Z" fill="var(--panel)"/>
+      <path d="M500 28 L634.3 200 L567.1 200Z" fill="var(--pink)"/>
+      <path d="M500 28 L701.4 200 L634.3 200Z" fill="var(--panel)"/>
+      <path d="M500 28 L768.6 200 L701.4 200Z" fill="var(--pink)"/>
+      <path d="M500 28 L835.7 200 L768.6 200Z" fill="var(--panel)"/>
+      <path d="M500 28 L902.9 200 L835.7 200Z" fill="var(--pink)"/>
+      <path d="M500 28 L970.0 200 L902.9 200Z" fill="var(--panel)"/>
+      <path d="M500 28 L970 200 L30 200Z" fill="none" stroke="var(--berry)" stroke-width="10" stroke-linejoin="round"/>
+      <!-- ふちの波（ひさし） -->
+      <path d="M30.0 200 A33.6 25.2 0 0 0 97.1 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M97.1 200 A33.6 25.2 0 0 0 164.3 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M164.3 200 A33.6 25.2 0 0 0 231.4 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M231.4 200 A33.6 25.2 0 0 0 298.6 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M298.6 200 A33.6 25.2 0 0 0 365.7 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M365.7 200 A33.6 25.2 0 0 0 432.9 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M432.9 200 A33.6 25.2 0 0 0 500.0 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M500.0 200 A33.6 25.2 0 0 0 567.1 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M567.1 200 A33.6 25.2 0 0 0 634.3 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M634.3 200 A33.6 25.2 0 0 0 701.4 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M701.4 200 A33.6 25.2 0 0 0 768.6 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M768.6 200 A33.6 25.2 0 0 0 835.7 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M835.7 200 A33.6 25.2 0 0 0 902.9 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M902.9 200 A33.6 25.2 0 0 0 970.0 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <!-- てっぺんの星 -->
+      <polygon points="500.0,-22.0 507.6,-4.5 526.6,-2.7 512.4,10.0 516.5,28.7 500.0,19.0 483.5,28.7 487.6,10.0 473.4,-2.7 492.4,-4.5" fill="#ffd45c" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
     </svg>
     <div class="body" id="floors"></div>
     <div class="ground"></div>
