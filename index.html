@@ -65,20 +65,22 @@
 }
 /* 屋根：しましまのひさし。はみ出す波・星・雲を見せるため overflow を表示に */
 .roof{overflow:visible;position:relative;z-index:1}
-/* えんとつの雲：小さく生まれて、ふくらみながら右上へ流れて消える */
-.smoke{fill:light-dark(#ffa8cb,#c8619a)}
-.puff{opacity:0;animation:puff 6.6s linear infinite}
-@keyframes puff{
-  0%  {transform:translate(0,0) scale(.35);opacity:0}
-  12% {opacity:.95}
-  70% {opacity:.8}
-  100%{transform:translate(170px,-95px) scale(1.5);opacity:0}
-}
-.puff>g{transform-box:fill-box}
-.puff{transform-box:view-box;transform-origin:790px 20px}
-@media(prefers-reduced-motion:reduce){.puff:first-child{opacity:.9}}
-/* ひさしの波が1つ目の階のドアにかからないよう、波の深さ（家の幅の約3%）だけ上をあける */
-#floors{padding-top:calc(3% + 4px)}
+/* えんとつのけむり：JSがランダムに雲とハートを出す（下の <script> 参照） */
+.smoke .cloud{fill:light-dark(#ffa8cb,#c8619a)}
+.smoke .heart{fill:light-dark(#ff6fa3,#f08ab8)}
+.smoke .heart.soft{fill:light-dark(#ffc2da,#b85a88)}
+.smoke>g{transform-box:fill-box;transform-origin:center}
+/* 動きをへらす設定の人には、止まった雲を1つだけ */
+.still-puff{display:none;fill:light-dark(#ffa8cb,#c8619a)}
+@media(prefers-reduced-motion:reduce){.still-puff{display:inline}}
+
+/* ひさしの波がドアにかからないよう、いちばん上の階だけ上をあける。
+   ピンクの札（屋根裏）も上までのばすので、波の下で色が切れない。
+   3cqw = 家の幅の3%（屋根の波の深さとおなじ割合） */
+.house{container-type:inline-size}
+#floors .floor:first-child>.plate{padding-top:calc(18px + 3cqw)}
+#floors .floor:first-child>.rooms{padding-top:calc(24px + 3cqw)}
+@media(max-width:640px){#floors .floor:first-child>.rooms{padding-top:16px}}
 </style>
 </head>
 <body>
@@ -107,12 +109,9 @@
   <div class="house">
     <!-- やね -->
     <svg class="roof" viewBox="0 -60 1000 266" aria-hidden="true">
-      <!-- えんとつから出るピンクの雲（3つが時間をずらして流れていく） -->
-      <g class="smoke">
-        <g class="puff" style="animation-delay:0.0s"><g transform="translate(772 22)"><circle cx="0" cy="0" r="13"/><circle cx="15" cy="-8" r="17"/><circle cx="32" cy="-2" r="14"/><rect x="-4" y="-4" width="40" height="15" rx="7.5"/></g></g>
-        <g class="puff" style="animation-delay:-2.2s"><g transform="translate(772 22)"><circle cx="0" cy="0" r="13"/><circle cx="15" cy="-8" r="17"/><circle cx="32" cy="-2" r="14"/><rect x="-4" y="-4" width="40" height="15" rx="7.5"/></g></g>
-        <g class="puff" style="animation-delay:-4.4s"><g transform="translate(772 22)"><circle cx="0" cy="0" r="13"/><circle cx="15" cy="-8" r="17"/><circle cx="32" cy="-2" r="14"/><rect x="-4" y="-4" width="40" height="15" rx="7.5"/></g></g>
-      </g>
+      <!-- えんとつのけむり（雲とハートは JS がランダムに出す） -->
+      <g class="smoke" id="smoke"></g>
+      <g class="still-puff" transform="translate(772 10)"><circle cx="0" cy="0" r="13"/><circle cx="15" cy="-8" r="17"/><circle cx="32" cy="-2" r="14"/><rect x="-4" y="-4" width="40" height="15" rx="7.5"/></g>
       <!-- えんとつ -->
       <rect x="760" y="40" width="54" height="100" rx="10" fill="var(--berry)"/>
       <rect x="754" y="36" width="66" height="18" rx="9" fill="var(--berry)"/>
@@ -237,6 +236,39 @@ document.getElementById("floors").innerHTML = FLOORS.filter(f => !f.under).map(f
 document.getElementById("basement").innerHTML = FLOORS.filter(f => f.under).map(floorHTML).join("");
 document.getElementById("done").textContent = done;
 document.getElementById("all").textContent = all;
+</script>
+<script>
+/* ---------- えんとつから、雲と小さいハートをランダムにもくもく ---------- */
+(()=>{
+  const box=document.getElementById('smoke');
+  if(!box||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const NS='http://www.w3.org/2000/svg';
+  const CLOUD='<circle cx="-16" cy="4" r="13"/><circle cx="-1" cy="-4" r="17"/><circle cx="16" cy="2" r="14"/><rect x="-20" y="0" width="40" height="15" rx="7.5"/>';
+  const HEART='<path d="M0 9 C-14 0 -9 -12 0 -5 C9 -12 14 0 0 9Z"/>';
+  const rand=(a,b)=>a+Math.random()*(b-a);
+  const X=787, Y=24;                      // えんとつの口（屋根の座標）
+  function puff(){
+    if(document.hidden||box.childElementCount>14) return;
+    const heart=Math.random()<.4;         // 5回に2回くらいハート
+    const g=document.createElementNS(NS,'g');
+    g.setAttribute('class',heart?(Math.random()<.5?'heart':'heart soft'):'cloud');
+    g.innerHTML=heart?HEART:CLOUD;
+    box.appendChild(g);
+    const dx=rand(110,230), dy=-rand(60,120), wob=rand(-18,18);
+    const s0=heart?rand(.8,1.1):rand(.3,.5), s1=heart?rand(1.4,1.9):rand(1.1,1.7);
+    const r0=heart?rand(-20,20):0, r1=heart?rand(-35,35):rand(-8,8);
+    const t=heart?rand(3800,5600):rand(5200,7600);
+    const a=g.animate([
+      {transform:`translate(${X}px,${Y}px) scale(${s0}) rotate(${r0}deg)`,opacity:0},
+      {opacity:heart?1:.95,offset:.12},
+      {transform:`translate(${X+dx*.45}px,${Y+dy*.5+wob}px) scale(${(s0+s1)/2}) rotate(${(r0+r1)/2}deg)`,offset:.5},
+      {opacity:heart?.9:.8,offset:.7},
+      {transform:`translate(${X+dx}px,${Y+dy}px) scale(${s1}) rotate(${r1}deg)`,opacity:0}
+    ],{duration:t,easing:'ease-out',fill:'forwards'});
+    a.onfinish=()=>g.remove();
+  }
+  (function loop(){ puff(); setTimeout(loop,rand(450,1300)); })();
+})();
 </script>
 </body>
 </html>
