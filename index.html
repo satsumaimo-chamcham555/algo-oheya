@@ -77,6 +77,8 @@
 .puff>g{transform-box:fill-box}
 .puff{transform-box:view-box;transform-origin:790px 20px}
 @media(prefers-reduced-motion:reduce){.puff:first-child{opacity:.9}}
+/* ひさしの波が1つ目の階のドアにかからないよう、波の深さ（家の幅の約3%）だけ上をあける */
+#floors{padding-top:calc(3% + 4px)}
 </style>
 </head>
 <body>
@@ -115,36 +117,36 @@
       <rect x="760" y="40" width="54" height="100" rx="10" fill="var(--berry)"/>
       <rect x="754" y="36" width="66" height="18" rx="9" fill="var(--berry)"/>
       <!-- しましまの屋根（てっぺんから広がる14本） -->
-      <path d="M500 28 L97.1 200 L30.0 200Z" fill="var(--pink)"/>
-      <path d="M500 28 L164.3 200 L97.1 200Z" fill="var(--panel)"/>
-      <path d="M500 28 L231.4 200 L164.3 200Z" fill="var(--pink)"/>
-      <path d="M500 28 L298.6 200 L231.4 200Z" fill="var(--panel)"/>
-      <path d="M500 28 L365.7 200 L298.6 200Z" fill="var(--pink)"/>
-      <path d="M500 28 L432.9 200 L365.7 200Z" fill="var(--panel)"/>
-      <path d="M500 28 L500.0 200 L432.9 200Z" fill="var(--pink)"/>
-      <path d="M500 28 L567.1 200 L500.0 200Z" fill="var(--panel)"/>
-      <path d="M500 28 L634.3 200 L567.1 200Z" fill="var(--pink)"/>
-      <path d="M500 28 L701.4 200 L634.3 200Z" fill="var(--panel)"/>
-      <path d="M500 28 L768.6 200 L701.4 200Z" fill="var(--pink)"/>
-      <path d="M500 28 L835.7 200 L768.6 200Z" fill="var(--panel)"/>
-      <path d="M500 28 L902.9 200 L835.7 200Z" fill="var(--pink)"/>
-      <path d="M500 28 L970.0 200 L902.9 200Z" fill="var(--panel)"/>
-      <path d="M500 28 L970 200 L30 200Z" fill="none" stroke="var(--berry)" stroke-width="10" stroke-linejoin="round"/>
+      <path d="M500 28 L75.7 200 L5.0 200Z" fill="var(--pink)"/>
+      <path d="M500 28 L146.4 200 L75.7 200Z" fill="var(--panel)"/>
+      <path d="M500 28 L217.1 200 L146.4 200Z" fill="var(--pink)"/>
+      <path d="M500 28 L287.9 200 L217.1 200Z" fill="var(--panel)"/>
+      <path d="M500 28 L358.6 200 L287.9 200Z" fill="var(--pink)"/>
+      <path d="M500 28 L429.3 200 L358.6 200Z" fill="var(--panel)"/>
+      <path d="M500 28 L500.0 200 L429.3 200Z" fill="var(--pink)"/>
+      <path d="M500 28 L570.7 200 L500.0 200Z" fill="var(--panel)"/>
+      <path d="M500 28 L641.4 200 L570.7 200Z" fill="var(--pink)"/>
+      <path d="M500 28 L712.1 200 L641.4 200Z" fill="var(--panel)"/>
+      <path d="M500 28 L782.9 200 L712.1 200Z" fill="var(--pink)"/>
+      <path d="M500 28 L853.6 200 L782.9 200Z" fill="var(--panel)"/>
+      <path d="M500 28 L924.3 200 L853.6 200Z" fill="var(--pink)"/>
+      <path d="M500 28 L995.0 200 L924.3 200Z" fill="var(--panel)"/>
+      <path d="M500 28 L995 200 L5 200Z" fill="none" stroke="var(--berry)" stroke-width="10" stroke-linejoin="round"/>
       <!-- ふちの波（ひさし） -->
-      <path d="M30.0 200 A33.6 25.2 0 0 0 97.1 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M97.1 200 A33.6 25.2 0 0 0 164.3 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M164.3 200 A33.6 25.2 0 0 0 231.4 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M231.4 200 A33.6 25.2 0 0 0 298.6 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M298.6 200 A33.6 25.2 0 0 0 365.7 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M365.7 200 A33.6 25.2 0 0 0 432.9 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M432.9 200 A33.6 25.2 0 0 0 500.0 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M500.0 200 A33.6 25.2 0 0 0 567.1 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M567.1 200 A33.6 25.2 0 0 0 634.3 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M634.3 200 A33.6 25.2 0 0 0 701.4 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M701.4 200 A33.6 25.2 0 0 0 768.6 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M768.6 200 A33.6 25.2 0 0 0 835.7 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M835.7 200 A33.6 25.2 0 0 0 902.9 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M902.9 200 A33.6 25.2 0 0 0 970.0 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M5.0 200 A35.4 26.5 0 0 0 75.7 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M75.7 200 A35.4 26.5 0 0 0 146.4 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M146.4 200 A35.4 26.5 0 0 0 217.1 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M217.1 200 A35.4 26.5 0 0 0 287.9 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M287.9 200 A35.4 26.5 0 0 0 358.6 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M358.6 200 A35.4 26.5 0 0 0 429.3 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M429.3 200 A35.4 26.5 0 0 0 500.0 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M500.0 200 A35.4 26.5 0 0 0 570.7 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M570.7 200 A35.4 26.5 0 0 0 641.4 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M641.4 200 A35.4 26.5 0 0 0 712.1 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M712.1 200 A35.4 26.5 0 0 0 782.9 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M782.9 200 A35.4 26.5 0 0 0 853.6 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M853.6 200 A35.4 26.5 0 0 0 924.3 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M924.3 200 A35.4 26.5 0 0 0 995.0 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
       <!-- てっぺんの星 -->
       <polygon points="500.0,-22.0 507.6,-4.5 526.6,-2.7 512.4,10.0 516.5,28.7 500.0,19.0 483.5,28.7 487.6,10.0 473.4,-2.7 492.4,-4.5" fill="#ffd45c" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
     </svg>
