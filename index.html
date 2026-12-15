@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>アルゴリズムのおへや</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="common/style.css?v=4">
+<link rel="stylesheet" href="common/style.css?v=5">
 <style>
 /* ---------- 玄関ページだけのデザイン ---------- */
 .hello{display:flex;align-items:center;gap:18px}
@@ -96,9 +96,43 @@
   --d-night:light-dark(#6b5aa8,#2a2350)}
 .deco{display:flex;align-items:flex-end;justify-content:center;min-height:170px;pointer-events:none}
 .deco svg{width:100%;max-width:380px;height:auto;max-height:190px;overflow:visible}
+/* 屋根の色（うろこ瓦の屋根・両開きの窓・のき） */
+:root{--rf:light-dark(#e690b4,#a8507a);--rf2:light-dark(#cc6a96,#7e3a5c);--rfLine:light-dark(#b04a7c,#4a1a32);
+ --eave:light-dark(#7a2e52,#2a1220);--glass:light-dark(#fff6fa,#4a3050);--glass2:light-dark(#fde2ee,#3a2440);--shutter:light-dark(#ffd0e1,#c46a94)}
+
+/* ---------- 玄関の手描き風 ---------- */
+h1,.plate .fno,.plate .fname,.door b,.progress b{font-family:var(--hand);font-weight:400}
+.top>div:first-child svg{filter:url(#hand)}
+/* 家：ペンで2回なぞったような外わく */
+.body{border:2.5px solid var(--penc);border-top:0;border-radius:4px 6px 18px 26px/6px 4px 26px 16px;box-shadow:none;position:relative}
+.body::before{content:"";position:absolute;inset:3px -3px -4px 2px;border:1.5px solid var(--penc);border-top:0;opacity:.45;
+  border-radius:8px 4px 26px 14px/4px 8px 18px 28px;pointer-events:none}
+.basement{border-top:2.5px solid var(--penc);box-shadow:none}
+/* 階のしきり：手で引いた波線 */
+.floor{border-bottom:0;padding-bottom:6px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='10'><path d='M0 5 Q15 1 30 5 T60 5 T90 5 T120 5' fill='none' stroke='%23e9a6bf' stroke-width='2.4' stroke-linecap='round' stroke-dasharray='9 7'/></svg>");background-repeat:repeat-x;background-position:left bottom;background-size:120px 10px}
+.floor:last-child{background-image:none}
+.plate,.basement .plate{background:transparent;border-right:0}
+.plate .fno{font-size:40px;color:var(--penc);transform:rotate(-4deg);display:inline-block;white-space:nowrap}
+/* ドア：アーチ形、平らな色＋ゆらいだ線。ピンク・クリーム・ミントのかわりばんこ */
+.door,.door.open{border:2.5px solid var(--penc);box-shadow:none;background:light-dark(#ffe6ef,#5a2a44);
+  border-radius:96px 88px 10px 16px/92px 84px 14px 10px;transform:rotate(-.6deg)}
+.door:nth-child(even),.door.open:nth-child(even){transform:rotate(.7deg);background:light-dark(#fff2d9,#5a4428);border-radius:84px 96px 16px 8px/86px 92px 10px 14px}
+.door:nth-child(3n),.door.open:nth-child(3n){background:light-dark(#e3f4ea,#284a3c)}
+.door::before{content:"";position:absolute;inset:-5px 3px 2px -4px;border:1.5px solid var(--penc);opacity:.4;
+  border-radius:90px 100px 14px 10px/88px 96px 10px 16px;pointer-events:none}
+.door::after,.door.open::after{background:var(--penc);width:9px;height:10px;border-radius:50% 40% 55% 45%}
+.door.open{border-color:var(--penc);box-shadow:none}
+.door.open:hover{transform:rotate(0) translateY(-3px);box-shadow:none}
+.door b{font-size:19px}
+.door .tag,.door.open .tag{font-family:var(--hand);font-size:17px;color:var(--penc);font-weight:400}
+/* 絵（屋根・草・家具）にも手描きのゆらぎ。けむりの雲とハートにはペンのりんかく */
+.roof,.ground svg,.deco svg{filter:url(#hand)}
+.smoke>g>*,.still-puff path{stroke:var(--penc);stroke-width:2.4;stroke-linejoin:round}
 </style>
 </head>
 <body>
+<!-- 手描きのゆらぎ（屋根・草・家具の線を少しゆらす） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hand" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 
 <header class="band top">
   <div class="hello">
@@ -121,47 +155,54 @@
 <main class="band">
   <div class="house">
     <!-- やね -->
-    <svg class="roof" viewBox="0 -60 1000 266" aria-hidden="true">
-      <!-- えんとつのけむり（雲とハートは JS がランダムに出す） -->
-      <g class="smoke" id="smoke"></g>
-      <g class="still-puff" transform="translate(772 10)"><circle cx="0" cy="0" r="13"/><circle cx="15" cy="-8" r="17"/><circle cx="32" cy="-2" r="14"/><rect x="-4" y="-4" width="40" height="15" rx="7.5"/></g>
-      <!-- えんとつ -->
-      <rect x="760" y="40" width="54" height="100" rx="10" fill="var(--berry)"/>
-      <rect x="754" y="36" width="66" height="18" rx="9" fill="var(--berry)"/>
-      <!-- しましまの屋根（てっぺんから広がる14本） -->
-      <path d="M500 28 L75.7 200 L5.0 200Z" fill="var(--pink)"/>
-      <path d="M500 28 L146.4 200 L75.7 200Z" fill="var(--panel)"/>
-      <path d="M500 28 L217.1 200 L146.4 200Z" fill="var(--pink)"/>
-      <path d="M500 28 L287.9 200 L217.1 200Z" fill="var(--panel)"/>
-      <path d="M500 28 L358.6 200 L287.9 200Z" fill="var(--pink)"/>
-      <path d="M500 28 L429.3 200 L358.6 200Z" fill="var(--panel)"/>
-      <path d="M500 28 L500.0 200 L429.3 200Z" fill="var(--pink)"/>
-      <path d="M500 28 L570.7 200 L500.0 200Z" fill="var(--panel)"/>
-      <path d="M500 28 L641.4 200 L570.7 200Z" fill="var(--pink)"/>
-      <path d="M500 28 L712.1 200 L641.4 200Z" fill="var(--panel)"/>
-      <path d="M500 28 L782.9 200 L712.1 200Z" fill="var(--pink)"/>
-      <path d="M500 28 L853.6 200 L782.9 200Z" fill="var(--panel)"/>
-      <path d="M500 28 L924.3 200 L853.6 200Z" fill="var(--pink)"/>
-      <path d="M500 28 L995.0 200 L924.3 200Z" fill="var(--panel)"/>
-      <path d="M500 28 L995 200 L5 200Z" fill="none" stroke="var(--berry)" stroke-width="10" stroke-linejoin="round"/>
-      <!-- ふちの波（ひさし） -->
-      <path d="M5.0 200 A35.4 26.5 0 0 0 75.7 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M75.7 200 A35.4 26.5 0 0 0 146.4 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M146.4 200 A35.4 26.5 0 0 0 217.1 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M217.1 200 A35.4 26.5 0 0 0 287.9 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M287.9 200 A35.4 26.5 0 0 0 358.6 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M358.6 200 A35.4 26.5 0 0 0 429.3 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M429.3 200 A35.4 26.5 0 0 0 500.0 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M500.0 200 A35.4 26.5 0 0 0 570.7 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M570.7 200 A35.4 26.5 0 0 0 641.4 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M641.4 200 A35.4 26.5 0 0 0 712.1 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M712.1 200 A35.4 26.5 0 0 0 782.9 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M782.9 200 A35.4 26.5 0 0 0 853.6 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M853.6 200 A35.4 26.5 0 0 0 924.3 200Z" fill="var(--pink)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M924.3 200 A35.4 26.5 0 0 0 995.0 200Z" fill="var(--panel)" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-      <!-- てっぺんの星 -->
-      <polygon points="500.0,-22.0 507.6,-4.5 526.6,-2.7 512.4,10.0 516.5,28.7 500.0,19.0 483.5,28.7 487.6,10.0 473.4,-2.7 492.4,-4.5" fill="#ffd45c" stroke="var(--berry)" stroke-width="5" stroke-linejoin="round"/>
-    </svg>
+    <svg class="roof" viewBox="0 -60 1000 272" aria-hidden="true">
+<defs>
+ <linearGradient id="rfG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--rf)"/><stop offset="1" stop-color="var(--rf2)"/></linearGradient>
+ <linearGradient id="rfL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <linearGradient id="rfR" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a0a28" stop-opacity=".02"/><stop offset="1" stop-color="#4a0a28" stop-opacity=".14"/></linearGradient>
+ <linearGradient id="chG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#000" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+ <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--glass)"/><stop offset="1" stop-color="var(--glass2)"/></linearGradient>
+ <clipPath id="rfClip"><path d="M500 30 L995 200 L5 200Z"/></clipPath>
+</defs>
+<!-- えんとつのけむり（雲とハートは JS がランダムに出す） -->
+<g class="smoke" id="smoke"></g>
+<g class="still-puff" transform="translate(788 8)"><path d="M-18 10 C-27 10 -27 -3 -17 -3 C-17 -13 -3 -16 1 -9 C6 -17 21 -13 19 -3 C28 -3 28 10 19 10Z"/></g>
+<!-- えんとつ（れんが＋右側に影） -->
+<rect x="760" y="40" width="54" height="110" rx="6" fill="var(--rf2)" stroke="var(--berry)" stroke-width="5"/>
+<line x1="762" y1="58" x2="812" y2="58" stroke="var(--berry)" stroke-opacity=".25" stroke-width="2"/>
+<line x1="770" y1="58" x2="770" y2="74" stroke="var(--berry)" stroke-opacity=".2" stroke-width="2"/>
+<line x1="796" y1="58" x2="796" y2="74" stroke="var(--berry)" stroke-opacity=".2" stroke-width="2"/>
+<line x1="762" y1="74" x2="812" y2="74" stroke="var(--berry)" stroke-opacity=".25" stroke-width="2"/>
+<line x1="783" y1="74" x2="783" y2="90" stroke="var(--berry)" stroke-opacity=".2" stroke-width="2"/>
+<line x1="809" y1="74" x2="809" y2="90" stroke="var(--berry)" stroke-opacity=".2" stroke-width="2"/>
+<line x1="762" y1="90" x2="812" y2="90" stroke="var(--berry)" stroke-opacity=".25" stroke-width="2"/>
+<line x1="770" y1="90" x2="770" y2="106" stroke="var(--berry)" stroke-opacity=".2" stroke-width="2"/>
+<line x1="796" y1="90" x2="796" y2="106" stroke="var(--berry)" stroke-opacity=".2" stroke-width="2"/>
+<line x1="762" y1="106" x2="812" y2="106" stroke="var(--berry)" stroke-opacity=".25" stroke-width="2"/>
+<line x1="783" y1="106" x2="783" y2="122" stroke="var(--berry)" stroke-opacity=".2" stroke-width="2"/>
+<line x1="809" y1="106" x2="809" y2="122" stroke="var(--berry)" stroke-opacity=".2" stroke-width="2"/>
+<line x1="762" y1="122" x2="812" y2="122" stroke="var(--berry)" stroke-opacity=".25" stroke-width="2"/>
+<line x1="770" y1="122" x2="770" y2="138" stroke="var(--berry)" stroke-opacity=".2" stroke-width="2"/>
+<line x1="796" y1="122" x2="796" y2="138" stroke="var(--berry)" stroke-opacity=".2" stroke-width="2"/>
+<line x1="762" y1="138" x2="812" y2="138" stroke="var(--berry)" stroke-opacity=".25" stroke-width="2"/>
+<line x1="783" y1="138" x2="783" y2="154" stroke="var(--berry)" stroke-opacity=".2" stroke-width="2"/>
+<line x1="809" y1="138" x2="809" y2="154" stroke="var(--berry)" stroke-opacity=".2" stroke-width="2"/>
+<rect x="752" y="30" width="70" height="18" rx="6" fill="var(--rf)" stroke="var(--berry)" stroke-width="5"/>
+<!-- 屋根：うろこ瓦 -->
+<path d="M500 30 L995 200 L5 200Z" fill="var(--rf)"/>
+<g clip-path="url(#rfClip)" fill="none" stroke="var(--rfLine)" stroke-width="2.5" opacity=".55"><path d="M-44 44 A22 22 0 0 0 0 44"/><path d="M0 44 A22 22 0 0 0 44 44"/><path d="M44 44 A22 22 0 0 0 88 44"/><path d="M88 44 A22 22 0 0 0 132 44"/><path d="M132 44 A22 22 0 0 0 176 44"/><path d="M176 44 A22 22 0 0 0 220 44"/><path d="M220 44 A22 22 0 0 0 264 44"/><path d="M264 44 A22 22 0 0 0 308 44"/><path d="M308 44 A22 22 0 0 0 352 44"/><path d="M352 44 A22 22 0 0 0 396 44"/><path d="M396 44 A22 22 0 0 0 440 44"/><path d="M440 44 A22 22 0 0 0 484 44"/><path d="M484 44 A22 22 0 0 0 528 44"/><path d="M528 44 A22 22 0 0 0 572 44"/><path d="M572 44 A22 22 0 0 0 616 44"/><path d="M616 44 A22 22 0 0 0 660 44"/><path d="M660 44 A22 22 0 0 0 704 44"/><path d="M704 44 A22 22 0 0 0 748 44"/><path d="M748 44 A22 22 0 0 0 792 44"/><path d="M792 44 A22 22 0 0 0 836 44"/><path d="M836 44 A22 22 0 0 0 880 44"/><path d="M880 44 A22 22 0 0 0 924 44"/><path d="M924 44 A22 22 0 0 0 968 44"/><path d="M968 44 A22 22 0 0 0 1012 44"/><path d="M-22 66 A22 22 0 0 0 22 66"/><path d="M22 66 A22 22 0 0 0 66 66"/><path d="M66 66 A22 22 0 0 0 110 66"/><path d="M110 66 A22 22 0 0 0 154 66"/><path d="M154 66 A22 22 0 0 0 198 66"/><path d="M198 66 A22 22 0 0 0 242 66"/><path d="M242 66 A22 22 0 0 0 286 66"/><path d="M286 66 A22 22 0 0 0 330 66"/><path d="M330 66 A22 22 0 0 0 374 66"/><path d="M374 66 A22 22 0 0 0 418 66"/><path d="M418 66 A22 22 0 0 0 462 66"/><path d="M462 66 A22 22 0 0 0 506 66"/><path d="M506 66 A22 22 0 0 0 550 66"/><path d="M550 66 A22 22 0 0 0 594 66"/><path d="M594 66 A22 22 0 0 0 638 66"/><path d="M638 66 A22 22 0 0 0 682 66"/><path d="M682 66 A22 22 0 0 0 726 66"/><path d="M726 66 A22 22 0 0 0 770 66"/><path d="M770 66 A22 22 0 0 0 814 66"/><path d="M814 66 A22 22 0 0 0 858 66"/><path d="M858 66 A22 22 0 0 0 902 66"/><path d="M902 66 A22 22 0 0 0 946 66"/><path d="M946 66 A22 22 0 0 0 990 66"/><path d="M990 66 A22 22 0 0 0 1034 66"/><path d="M-44 88 A22 22 0 0 0 0 88"/><path d="M0 88 A22 22 0 0 0 44 88"/><path d="M44 88 A22 22 0 0 0 88 88"/><path d="M88 88 A22 22 0 0 0 132 88"/><path d="M132 88 A22 22 0 0 0 176 88"/><path d="M176 88 A22 22 0 0 0 220 88"/><path d="M220 88 A22 22 0 0 0 264 88"/><path d="M264 88 A22 22 0 0 0 308 88"/><path d="M308 88 A22 22 0 0 0 352 88"/><path d="M352 88 A22 22 0 0 0 396 88"/><path d="M396 88 A22 22 0 0 0 440 88"/><path d="M440 88 A22 22 0 0 0 484 88"/><path d="M484 88 A22 22 0 0 0 528 88"/><path d="M528 88 A22 22 0 0 0 572 88"/><path d="M572 88 A22 22 0 0 0 616 88"/><path d="M616 88 A22 22 0 0 0 660 88"/><path d="M660 88 A22 22 0 0 0 704 88"/><path d="M704 88 A22 22 0 0 0 748 88"/><path d="M748 88 A22 22 0 0 0 792 88"/><path d="M792 88 A22 22 0 0 0 836 88"/><path d="M836 88 A22 22 0 0 0 880 88"/><path d="M880 88 A22 22 0 0 0 924 88"/><path d="M924 88 A22 22 0 0 0 968 88"/><path d="M968 88 A22 22 0 0 0 1012 88"/><path d="M-22 110 A22 22 0 0 0 22 110"/><path d="M22 110 A22 22 0 0 0 66 110"/><path d="M66 110 A22 22 0 0 0 110 110"/><path d="M110 110 A22 22 0 0 0 154 110"/><path d="M154 110 A22 22 0 0 0 198 110"/><path d="M198 110 A22 22 0 0 0 242 110"/><path d="M242 110 A22 22 0 0 0 286 110"/><path d="M286 110 A22 22 0 0 0 330 110"/><path d="M330 110 A22 22 0 0 0 374 110"/><path d="M374 110 A22 22 0 0 0 418 110"/><path d="M418 110 A22 22 0 0 0 462 110"/><path d="M462 110 A22 22 0 0 0 506 110"/><path d="M506 110 A22 22 0 0 0 550 110"/><path d="M550 110 A22 22 0 0 0 594 110"/><path d="M594 110 A22 22 0 0 0 638 110"/><path d="M638 110 A22 22 0 0 0 682 110"/><path d="M682 110 A22 22 0 0 0 726 110"/><path d="M726 110 A22 22 0 0 0 770 110"/><path d="M770 110 A22 22 0 0 0 814 110"/><path d="M814 110 A22 22 0 0 0 858 110"/><path d="M858 110 A22 22 0 0 0 902 110"/><path d="M902 110 A22 22 0 0 0 946 110"/><path d="M946 110 A22 22 0 0 0 990 110"/><path d="M990 110 A22 22 0 0 0 1034 110"/><path d="M-44 132 A22 22 0 0 0 0 132"/><path d="M0 132 A22 22 0 0 0 44 132"/><path d="M44 132 A22 22 0 0 0 88 132"/><path d="M88 132 A22 22 0 0 0 132 132"/><path d="M132 132 A22 22 0 0 0 176 132"/><path d="M176 132 A22 22 0 0 0 220 132"/><path d="M220 132 A22 22 0 0 0 264 132"/><path d="M264 132 A22 22 0 0 0 308 132"/><path d="M308 132 A22 22 0 0 0 352 132"/><path d="M352 132 A22 22 0 0 0 396 132"/><path d="M396 132 A22 22 0 0 0 440 132"/><path d="M440 132 A22 22 0 0 0 484 132"/><path d="M484 132 A22 22 0 0 0 528 132"/><path d="M528 132 A22 22 0 0 0 572 132"/><path d="M572 132 A22 22 0 0 0 616 132"/><path d="M616 132 A22 22 0 0 0 660 132"/><path d="M660 132 A22 22 0 0 0 704 132"/><path d="M704 132 A22 22 0 0 0 748 132"/><path d="M748 132 A22 22 0 0 0 792 132"/><path d="M792 132 A22 22 0 0 0 836 132"/><path d="M836 132 A22 22 0 0 0 880 132"/><path d="M880 132 A22 22 0 0 0 924 132"/><path d="M924 132 A22 22 0 0 0 968 132"/><path d="M968 132 A22 22 0 0 0 1012 132"/><path d="M-22 154 A22 22 0 0 0 22 154"/><path d="M22 154 A22 22 0 0 0 66 154"/><path d="M66 154 A22 22 0 0 0 110 154"/><path d="M110 154 A22 22 0 0 0 154 154"/><path d="M154 154 A22 22 0 0 0 198 154"/><path d="M198 154 A22 22 0 0 0 242 154"/><path d="M242 154 A22 22 0 0 0 286 154"/><path d="M286 154 A22 22 0 0 0 330 154"/><path d="M330 154 A22 22 0 0 0 374 154"/><path d="M374 154 A22 22 0 0 0 418 154"/><path d="M418 154 A22 22 0 0 0 462 154"/><path d="M462 154 A22 22 0 0 0 506 154"/><path d="M506 154 A22 22 0 0 0 550 154"/><path d="M550 154 A22 22 0 0 0 594 154"/><path d="M594 154 A22 22 0 0 0 638 154"/><path d="M638 154 A22 22 0 0 0 682 154"/><path d="M682 154 A22 22 0 0 0 726 154"/><path d="M726 154 A22 22 0 0 0 770 154"/><path d="M770 154 A22 22 0 0 0 814 154"/><path d="M814 154 A22 22 0 0 0 858 154"/><path d="M858 154 A22 22 0 0 0 902 154"/><path d="M902 154 A22 22 0 0 0 946 154"/><path d="M946 154 A22 22 0 0 0 990 154"/><path d="M990 154 A22 22 0 0 0 1034 154"/><path d="M-44 176 A22 22 0 0 0 0 176"/><path d="M0 176 A22 22 0 0 0 44 176"/><path d="M44 176 A22 22 0 0 0 88 176"/><path d="M88 176 A22 22 0 0 0 132 176"/><path d="M132 176 A22 22 0 0 0 176 176"/><path d="M176 176 A22 22 0 0 0 220 176"/><path d="M220 176 A22 22 0 0 0 264 176"/><path d="M264 176 A22 22 0 0 0 308 176"/><path d="M308 176 A22 22 0 0 0 352 176"/><path d="M352 176 A22 22 0 0 0 396 176"/><path d="M396 176 A22 22 0 0 0 440 176"/><path d="M440 176 A22 22 0 0 0 484 176"/><path d="M484 176 A22 22 0 0 0 528 176"/><path d="M528 176 A22 22 0 0 0 572 176"/><path d="M572 176 A22 22 0 0 0 616 176"/><path d="M616 176 A22 22 0 0 0 660 176"/><path d="M660 176 A22 22 0 0 0 704 176"/><path d="M704 176 A22 22 0 0 0 748 176"/><path d="M748 176 A22 22 0 0 0 792 176"/><path d="M792 176 A22 22 0 0 0 836 176"/><path d="M836 176 A22 22 0 0 0 880 176"/><path d="M880 176 A22 22 0 0 0 924 176"/><path d="M924 176 A22 22 0 0 0 968 176"/><path d="M968 176 A22 22 0 0 0 1012 176"/><path d="M-22 198 A22 22 0 0 0 22 198"/><path d="M22 198 A22 22 0 0 0 66 198"/><path d="M66 198 A22 22 0 0 0 110 198"/><path d="M110 198 A22 22 0 0 0 154 198"/><path d="M154 198 A22 22 0 0 0 198 198"/><path d="M198 198 A22 22 0 0 0 242 198"/><path d="M242 198 A22 22 0 0 0 286 198"/><path d="M286 198 A22 22 0 0 0 330 198"/><path d="M330 198 A22 22 0 0 0 374 198"/><path d="M374 198 A22 22 0 0 0 418 198"/><path d="M418 198 A22 22 0 0 0 462 198"/><path d="M462 198 A22 22 0 0 0 506 198"/><path d="M506 198 A22 22 0 0 0 550 198"/><path d="M550 198 A22 22 0 0 0 594 198"/><path d="M594 198 A22 22 0 0 0 638 198"/><path d="M638 198 A22 22 0 0 0 682 198"/><path d="M682 198 A22 22 0 0 0 726 198"/><path d="M726 198 A22 22 0 0 0 770 198"/><path d="M770 198 A22 22 0 0 0 814 198"/><path d="M814 198 A22 22 0 0 0 858 198"/><path d="M858 198 A22 22 0 0 0 902 198"/><path d="M902 198 A22 22 0 0 0 946 198"/><path d="M946 198 A22 22 0 0 0 990 198"/><path d="M990 198 A22 22 0 0 0 1034 198"/></g>
+<path d="M500 30 L995 200 L5 200Z" fill="none" stroke="var(--berry)" stroke-width="6" stroke-linejoin="round"/>
+<!-- のきの厚み -->
+<rect x="-6" y="192" width="1012" height="16" rx="8" fill="var(--eave)" stroke="var(--berry)" stroke-width="4"/>
+<!-- 屋根の窓（両開き） -->
+<path d="M468.0 178 L468.0 136.0 A32.0 32.0 0 0 1 532.0 136.0 L532.0 178Z" fill="var(--glass)" stroke="var(--berry)" stroke-width="6" stroke-linejoin="round"/>
+<g clip-path="url(#winClip)"></g>
+<clipPath id="winClip"><path d="M468.0 178 L468.0 136.0 A32.0 32.0 0 0 1 532.0 136.0 L532.0 178Z"/></clipPath>
+<g clip-path="url(#winClip)"><rect x="468.0" y="104" width="4" height="34" fill="var(--rf)" opacity=".55"/><rect x="476.0" y="104" width="4" height="34" fill="var(--rf)" opacity=".55"/><rect x="484.0" y="104" width="4" height="34" fill="var(--rf)" opacity=".55"/><rect x="492.0" y="104" width="4" height="34" fill="var(--rf)" opacity=".55"/><rect x="500.0" y="104" width="4" height="34" fill="var(--rf)" opacity=".55"/><rect x="508.0" y="104" width="4" height="34" fill="var(--rf)" opacity=".55"/><rect x="516.0" y="104" width="4" height="34" fill="var(--rf)" opacity=".55"/><rect x="524.0" y="104" width="4" height="34" fill="var(--rf)" opacity=".55"/><path d="M468.0 138 Q484 150 500 138 Q516 150 532.0 138" fill="none" stroke="var(--rf2)" stroke-width="4"/><line x1="500" y1="104" x2="500" y2="178" stroke="var(--berry)" stroke-width="3"/></g>
+<path d="M468.0 122.0 L438.0 134.0 L438.0 182 L468.0 178Z" fill="var(--shutter)" stroke="var(--berry)" stroke-width="4.5" stroke-linejoin="round"/><path d="M461.0 132.0 L444.0 140.0 L444.0 162.0 L461.0 156.0Z" fill="none" stroke="var(--berry)" stroke-opacity=".35" stroke-width="2.5"/><path d="M461.0 164.0 L444.0 169.0 L444.0 174 L461.0 172Z" fill="none" stroke="var(--berry)" stroke-opacity=".35" stroke-width="2.5"/><path d="M452.5 155.5 C444.5 150.5 448.0 144.5 452.5 148.75 C457.0 144.5 460.5 150.5 452.5 155.5Z" fill="#ff6fa3"/><path d="M532.0 122.0 L562.0 134.0 L562.0 182 L532.0 178Z" fill="var(--shutter)" stroke="var(--berry)" stroke-width="4.5" stroke-linejoin="round"/><path d="M539.0 132.0 L556.0 140.0 L556.0 162.0 L539.0 156.0Z" fill="none" stroke="var(--berry)" stroke-opacity=".35" stroke-width="2.5"/><path d="M539.0 164.0 L556.0 169.0 L556.0 174 L539.0 172Z" fill="none" stroke="var(--berry)" stroke-opacity=".35" stroke-width="2.5"/><path d="M547.5 155.5 C539.5 150.5 543.0 144.5 547.5 148.75 C552.0 144.5 555.5 150.5 547.5 155.5Z" fill="#ff6fa3"/>
+<rect x="454.0" y="176" width="92" height="12" rx="6" fill="var(--shutter)" stroke="var(--berry)" stroke-width="4.5"/>
+<rect x="458.0" y="178" width="84" height="3" rx="1.5" fill="#fff" opacity=".5"/>
+</svg>
     <div class="body" id="floors"></div>
     <div class="ground"></div>
     <div class="body basement" id="basement"></div>
@@ -256,7 +297,7 @@ document.getElementById("all").textContent = all;
   const box=document.getElementById('smoke');
   if(!box||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const NS='http://www.w3.org/2000/svg';
-  const CLOUD='<circle cx="-16" cy="4" r="13"/><circle cx="-1" cy="-4" r="17"/><circle cx="16" cy="2" r="14"/><rect x="-20" y="0" width="40" height="15" rx="7.5"/>';
+  const CLOUD='<path d="M-18 10 C-27 10 -27 -3 -17 -3 C-17 -13 -3 -16 1 -9 C6 -17 21 -13 19 -3 C28 -3 28 10 19 10Z"/>';
   const HEART='<path d="M0 9 C-14 0 -9 -12 0 -5 C9 -12 14 0 0 9Z"/>';
   const rand=(a,b)=>a+Math.random()*(b-a);
   const X=787, Y=24;                      // えんとつの口（屋根の座標）

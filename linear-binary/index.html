@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>線形探索 vs 二分探索 ― アルゴリズムのおへや</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@500;600;700&family=Klee+One:wght@400;600&family=Yomogi&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday classroom, projected on a screen: big, clear, cute
    IDEA a two-lane race track; each lane is the same sorted array, one runner per algorithm
@@ -101,6 +101,31 @@ table.cmp{border-collapse:collapse;font-size:15px;margin:6px 0 10px}
 .home-link{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--bin);text-decoration:none;margin-bottom:8px}
 .home-link:hover{text-decoration:underline}
 .home-link:focus-visible{outline:3px solid var(--lin);outline-offset:2px;border-radius:6px}
+/* ---------- 手描き風のデザイン ----------
+   ペンで描いたような線と手書きフォント。立体の影はつけず、ぺたっと平らに。
+   ふちは「少しゆがんだ角丸」＋「少しずらしたもう1本のうすい線」で、2回なぞったように見せる。 */
+:root{--penc:light-dark(#7a3456,#f2b8d0);
+  --font:"Klee One","Zen Maru Gothic",system-ui,sans-serif;
+  --num:"Yomogi","Klee One",sans-serif;
+  --hand:"Yomogi","Klee One",cursive}
+body{font-family:var(--font)!important}
+h1,h2{font-family:var(--hand);font-weight:400;letter-spacing:.02em}
+/* ヘッダー：帯をやめて、紙に直接書いたタイトル＋ペンの下線 */
+.top{background:none;border-radius:0;box-shadow:none}
+h1{display:inline-block;padding-bottom:10px;color:var(--penc);
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='16' preserveAspectRatio='none' viewBox='0 0 300 16'><path d='M3 10 C60 4 120 13 180 7 S270 5 297 9' fill='none' stroke='%23ff8db4' stroke-width='5' stroke-linecap='round' opacity='.75'/><path d='M10 13 C80 9 150 15 220 10 S280 9 292 12' fill='none' stroke='%23ff8db4' stroke-width='2.5' stroke-linecap='round' opacity='.55'/></svg>") no-repeat left bottom/100% 16px}
+h1::after{content:" ✎";font-size:.55em;color:#ff8db4}
+/* カード */
+.card{border:2.5px solid var(--penc);box-shadow:none;position:relative;
+  border-radius:14px 26px 12px 30px/24px 12px 28px 14px}
+.card::after{content:"";position:absolute;inset:3px -4px -4px 3px;border:1.5px solid var(--penc);opacity:.35;
+  border-radius:24px 12px 30px 14px/12px 28px 14px 24px;pointer-events:none}
+/* ボタン・入力 */
+select,button,input[type=number],.btn{border:2px solid var(--penc);box-shadow:none;
+  border-radius:22px 8px 20px 10px/10px 20px 8px 22px}
+.btn-main{background:#ff8db4;color:#fff;border-color:var(--penc);box-shadow:none}
+.banner{border-radius:18px 40px 16px 44px/30px 14px 34px 16px}
+.banner button{border-color:rgba(255,255,255,.8)}
 </style>
 </head>
 <body>
@@ -220,7 +245,7 @@ table.cmp{border-collapse:collapse;font-size:15px;margin:6px 0 10px}
 
 <footer class="foot">アルゴリズムのおへや ・ 1F 探索</footer>
 
-<script src="../common/stable.js?v=4"></script>
+<script src="../common/stable.js?v=5"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -367,6 +392,6 @@ ro.observe($('aL'));
 makeData();s=a[Math.floor(n*0.7)];$('s').value=s;reset();
 }
 </script>
-<script src="../common/copy.js?v=4"></script>
+<script src="../common/copy.js?v=5"></script>
 </body>
 </html>
