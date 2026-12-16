@@ -217,7 +217,8 @@ let S, gen, pending, steps = 0, quiet = false, flash = {}, done = false, guess =
 const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const A = i => IMG(i);
 /* 王冠・なかよしのハート・はてなの絵（common/img/icons/） */
-const ICON = { crown: "../common/img/icons/crown.svg?v=1", heart: "../common/img/icons/nakayoshi.svg?v=1", q: "../common/img/icons/question.svg?v=1" };
+const ICON = Object.fromEntries(Object.entries({ crown: "crown", heart: "nakayoshi", q: "question", compare: "compare", up: "up", cut: "cut", link: "link", same: "same", diff: "diff", done: "done", party: "party" })
+  .map(([k, f]) => [k, `../common/img/icons/${f}.svg?v=1`]));
 const ICO = (k, alt) => `<img class="ico" src="${ICON[k]}" alt="${alt}">`;
 
 /* ---------- やることリスト ---------- */
@@ -301,7 +302,7 @@ function apply(e) {
   } else if (e.t === "up") {
     S.ups++; S.cur = e.p; S.path = [...e.path, e.p];
     flash.edge = e.x;
-    phase("⬆️ 親をたどる", `${A(e.x)} の親は ${A(e.p)} → 上へたどる`);
+    phase(`${ICO("up", "")} 親をたどる`, `${A(e.x)} の親は ${A(e.p)} → 上へたどる`);
   } else if (e.t === "root") {
     S.cur = e.x; S.path = e.path;
     if (e.who === "a") S.ra = e.x; else S.rb = e.x;
@@ -310,22 +311,22 @@ function apply(e) {
     const moved = e.path.slice(0, -2);
     for (const y of moved) S.par[y] = e.root;
     S.chg = moved;
-    phase("✂️ 経路圧縮", `通ってきた ${moved.map(A).join("・")} を、リーダー ${A(e.root)} に直接つなぎなおす。次からは1回で着く！`);
+    phase(`${ICO("cut", "")} 経路圧縮`, `通ってきた ${moved.map(A).join("・")} を、リーダー ${A(e.root)} に直接つなぎなおす。次からは1回で着く！`);
   } else if (e.t === "ucmp") {
     S.path = []; S.cur = -1;
-    phase("🔍 くらべる", e.ra === e.rb
+    phase(`${ICO("compare", "")} くらべる`, e.ra === e.rb
       ? `リーダーはどちらも ${A(e.ra)} → <b>もう同じグループ</b>なので、何もしない`
       : `リーダーは ${A(e.ra)} と ${A(e.rb)} でちがう → 2つのグループをつなげる`);
   } else if (e.t === "link") {
     const sc = S.size[e.c], sp = S.size[e.p];
     S.par[e.c] = e.p; S.size[e.p] += S.size[e.c];
     S.chg = [e.c]; flash.edge = e.c; flash.newEdge = true;
-    phase("🔗 つなげる", S.mode === "none"
+    phase(`${ICO("link", "")} つなげる`, S.mode === "none"
       ? `リーダー ${A(e.c)} を、リーダー ${A(e.p)} の下につなげる。これで1つのグループ（${S.size[e.p]}匹）`
       : `${A(e.c)} のグループ（${sc}匹）の方が${sc < sp ? "小さい" : "大きくない"}ので、${A(e.c)} を ${A(e.p)} の下につなげる。これで ${S.size[e.p]}匹のグループ`);
   } else if (e.t === "answer") {
     S.path = []; S.cur = -1;
-    phase(e.ra === e.rb ? "⭕ 同じ！" : "❌ ちがう", e.ra === e.rb
+    phase(e.ra === e.rb ? `${ICO("same", "")} 同じ！` : `${ICO("diff", "")} ちがう`, e.ra === e.rb
       ? `リーダーはどちらも ${A(e.ra)} → <b>同じグループ</b>！`
       : `リーダーは ${A(e.ra)} と ${A(e.rb)} → <b>別のグループ</b>`, e.ra === e.rb ? "ok" : "no");
   }
@@ -395,9 +396,9 @@ function tick() {
 const MODE = { none: "くふうなし", size: "小さい方を下に", both: "小さい方を下に＋経路圧縮" };
 function finish() {
   done = true; stop(); flash = {}; S.path = []; S.cur = -1; S.ra = -1; S.rb = -1;
-  phase("✨ おしまい", `ぜんぶの「なかよし」と「同じ？」が終わったよ。親をたどったのは合計 <b>${S.ups} 回</b>`, "ok");
+  phase(`${ICO("done", "")} おしまい`, `ぜんぶの「なかよし」と「同じ？」が終わったよ。親をたどったのは合計 <b>${S.ups} 回</b>`, "ok");
   let hit = "";
-  if (guess !== null) hit = guess === S.ups ? "予想あたり！ 🎉　" : "予想はずれ…！　";
+  if (guess !== null) hit = guess === S.ups ? `予想あたり！ ${ICO("party", "")}　` : "予想はずれ…！　";
   const cmp = Object.keys(MODE).map(m => `${MODE[m]} ${simulate(m)} 回`).join("　／　");
   $("#res").innerHTML = `<span>${hit}親をたどった回数 <span class="k">${S.ups}</span> 回</span><span class="note">同じ順番で、${cmp}</span>`;
   $("#go").textContent = "もう一度";
