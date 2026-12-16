@@ -17,6 +17,11 @@
 .say{color:var(--mute);font-size:16px}
 .say b{color:var(--ink)}
 .emo{font-style:normal;font-size:1.15em}
+/* どうぶつの絵の大きさ */
+.ani{display:inline-block;width:1.7em;height:1.7em;vertical-align:-.55em}
+.cell .ani{width:32px;height:32px;vertical-align:0}
+.cell .p .ani{width:22px;height:22px;vertical-align:-6px}
+.op .ani{width:28px;height:28px}
 
 svg.forest{display:block;width:100%;height:auto;overflow:visible}
 .edge{stroke:var(--edge);stroke-width:3.5;fill:none}
@@ -199,12 +204,16 @@ def same(a, b):
 <script>
 {
 const $ = s => document.querySelector(s);
-const ANIMALS = ["🐰", "🐻", "🐱", "🐶", "🐼", "🦊", "🐷", "🐸", "🐵", "🐔", "🐧", "🐹", "🐨", "🦁", "🐯", "🐮"];
+/* どうぶつの絵（common/img/animals/ にある手描き風の SVG）。番号 i のどうぶつ = ANIMALS[i] */
+const ANIMALS = ["rabbit", "bear", "cat", "dog", "panda", "fox", "pig", "frog", "monkey", "chicken", "penguin", "hamster", "koala", "lion", "tiger", "cow"];
+const ANIMAL_NAMES = ["うさぎ", "くま", "ねこ", "いぬ", "パンダ", "きつね", "ぶた", "かえる", "さる", "にわとり", "ペンギン", "ハムスター", "コアラ", "ライオン", "とら", "うし"];
+const ANI_SRC = i => "../common/img/animals/" + ANIMALS[i] + ".svg?v=1";
+const IMG = i => `<img class="ani" src="${ANI_SRC(i)}" alt="${ANIMAL_NAMES[i]}">`;
 const COLORS = ["#ffd6a5", "#bde0fe", "#caffbf", "#ffc6ff", "#fdffb6", "#d0bfff", "#ffadad", "#9bf6ff", "#e7c6a5", "#c1f0d8", "#f7d6e0", "#cfd8ff", "#ffe0b3", "#d4f1c5", "#f1d4f5", "#c9e4ff"];
 let seed = 29, timer = null, n = 12, ops = [];
 let S, gen, pending, steps = 0, quiet = false, flash = {}, done = false, guess = null, opts = [], lastType = "", answer = 0;
 const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-const A = i => `<i class="emo">${ANIMALS[i]}</i>`;
+const A = i => IMG(i);
 
 /* ---------- やることリスト ---------- */
 function makeOps() {
@@ -353,15 +362,15 @@ function paint() {
     let c = "nd";
     if (i === S.cur) c += " cur"; else if (pathSet.has(i)) c += " path";
     if (i === S.ra || i === S.rb) c += " rootq";
-    s += `<g class="${c}"><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${col}"/><text class="e" x="${p.x}" y="${p.y + 1}" font-size="${r * 1.15}">${ANIMALS[i]}</text>` +
+    s += `<g class="${c}"><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${col}"/><image class="e" href="${ANI_SRC(i)}" x="${p.x - r * .84}" y="${p.y - r * .84}" width="${r * 1.68}" height="${r * 1.68}"><title>${ANIMAL_NAMES[i]}</title></image>` +
       (S.par[i] === i ? `<text class="crown" x="${p.x}" y="${p.y - r - 6}" font-size="${r * .8}">👑</text>` : "") + `</g>`;
   }
   const t = $("#forest");
   t.setAttribute("viewBox", `0 0 ${W} ${Math.max(H, 140)}`);
   t.innerHTML = s;
   $("#arr").innerHTML = [...Array(n).keys()].map(i =>
-    `<div class="cell${S.chg.includes(i) ? " chg" : ""}${i === S.cur ? " cur" : ""}"><small>${i}</small>${ANIMALS[i]}<span class="p">↑${S.par[i] === i ? "自分" : ANIMALS[S.par[i]]}</span></div>`).join("");
-  $("#ops").innerHTML = ops.map((o, q) => `<div class="op${q < S.q || (done && q === S.q) ? " done" : q === S.q ? " now" : ""}">${ANIMALS[o.a]}${o.k === "u" ? " 🤝 " : " ❓ "}${ANIMALS[o.b]}<small>${o.k === "u" ? "なかよし" : "同じ？"}</small></div>`).join("");
+    `<div class="cell${S.chg.includes(i) ? " chg" : ""}${i === S.cur ? " cur" : ""}"><small>${i}</small>${IMG(i)}<span class="p">↑${S.par[i] === i ? "自分" : IMG(S.par[i])}</span></div>`).join("");
+  $("#ops").innerHTML = ops.map((o, q) => `<div class="op${q < S.q || (done && q === S.q) ? " done" : q === S.q ? " now" : ""}">${IMG(o.a)}${o.k === "u" ? " 🤝 " : " ❓ "}${IMG(o.b)}<small>${o.k === "u" ? "なかよし" : "同じ？"}</small></div>`).join("");
   const now = $("#ops").querySelector(".now"); if (now && !quiet) now.scrollIntoView({ block: "nearest" });
   $("#ups").textContent = S.ups; $("#height").textContent = maxD + 1; $("#groups").textContent = roots.length;
 }
