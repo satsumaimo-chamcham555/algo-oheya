@@ -22,6 +22,8 @@
 .cell .ani{width:32px;height:32px;vertical-align:0}
 .cell .p .ani{width:22px;height:22px;vertical-align:-6px}
 .op .ani{width:28px;height:28px}
+.ico{display:inline-block;width:1.35em;height:1.35em;vertical-align:-.32em}
+.op .ico{width:24px;height:24px;margin:0 2px}
 
 svg.forest{display:block;width:100%;height:auto;overflow:visible}
 .edge{stroke:var(--edge);stroke-width:3.5;fill:none}
@@ -122,7 +124,7 @@ pre{margin:0;background:var(--off);border-radius:16px;padding:14px 16px;overflow
       <span style="--k:var(--panel);--b:var(--pink)">いま見ているどうぶつ</span>
       <span style="--k:var(--panel);--b:var(--gold)">たどってきた道</span>
       <span style="--k:var(--pinkSoft);--b:var(--berry)">親が書きかわった</span>
-      <span class="keys">👑 ＝ グループのリーダー（代表）／ 同じ色 ＝ 同じグループ ／ Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
+      <span class="keys"><img class="ico" src="../common/img/icons/crown.svg?v=1" alt="王冠"> ＝ グループのリーダー（代表）／ 同じ色 ＝ 同じグループ ／ Space: スタート・一時停止　←: 1手戻る　→: 1手進む　R: リセット</span>
     </div>
   </section>
 
@@ -214,6 +216,9 @@ let seed = 29, timer = null, n = 12, ops = [];
 let S, gen, pending, steps = 0, quiet = false, flash = {}, done = false, guess = null, opts = [], lastType = "", answer = 0;
 const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const A = i => IMG(i);
+/* 王冠・なかよしのハート・はてなの絵（common/img/icons/） */
+const ICON = { crown: "../common/img/icons/crown.svg?v=1", heart: "../common/img/icons/nakayoshi.svg?v=1", q: "../common/img/icons/question.svg?v=1" };
+const ICO = (k, alt) => `<img class="ico" src="${ICON[k]}" alt="${alt}">`;
 
 /* ---------- やることリスト ---------- */
 function makeOps() {
@@ -285,12 +290,12 @@ function* run() {
 const STEP = new Set(["op", "up", "root", "compress", "ucmp", "link", "answer"]);
 
 function fresh() { return { par: [...Array(n).keys()], size: Array(n).fill(1), mode: $("#mode").value, q: -1, ups: 0, cur: -1, path: [], chg: [], newEdge: -1, ra: -1, rb: -1 }; }
-function phase(t, html, cls = "") { const ph = $("#ph"); ph.className = "pill " + cls; ph.textContent = t; $("#say").innerHTML = html; }
+function phase(t, html, cls = "") { const ph = $("#ph"); ph.className = "pill " + cls; ph.innerHTML = t; $("#say").innerHTML = html; }
 function apply(e) {
   if (e.t === "op") {
     const o = ops[e.q];
     S.q = e.q; S.ra = -1; S.rb = -1; S.path = []; S.cur = -1;
-    phase(o.k === "u" ? "🤝 なかよし" : "❓ 同じグループ？", o.k === "u"
+    phase(o.k === "u" ? `${ICO("heart", "")} なかよし` : `${ICO("q", "")} 同じグループ？`, o.k === "u"
       ? `${A(o.a)} と ${A(o.b)} がなかよしになった！ 2匹のグループを1つにしたい。まず、それぞれのリーダーを探すよ`
       : `${A(o.a)} と ${A(o.b)} は同じグループ？ それぞれのリーダーを探してくらべるよ`);
   } else if (e.t === "up") {
@@ -300,7 +305,7 @@ function apply(e) {
   } else if (e.t === "root") {
     S.cur = e.x; S.path = e.path;
     if (e.who === "a") S.ra = e.x; else S.rb = e.x;
-    phase("👑 リーダー発見", `${A(e.x)} の親は自分自身 → ${e.path.length > 1 ? `${A(e.path[0])} のリーダーは ` : ""}${A(e.x)}！（${e.path.length - 1} 回たどった）`);
+    phase(`${ICO("crown", "")} リーダー発見`, `${A(e.x)} の親は自分自身 → ${e.path.length > 1 ? `${A(e.path[0])} のリーダーは ` : ""}${A(e.x)}！（${e.path.length - 1} 回たどった）`);
   } else if (e.t === "compress") {
     const moved = e.path.slice(0, -2);
     for (const y of moved) S.par[y] = e.root;
@@ -363,14 +368,14 @@ function paint() {
     if (i === S.cur) c += " cur"; else if (pathSet.has(i)) c += " path";
     if (i === S.ra || i === S.rb) c += " rootq";
     s += `<g class="${c}"><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${col}"/><image class="e" href="${ANI_SRC(i)}" x="${p.x - r * .84}" y="${p.y - r * .84}" width="${r * 1.68}" height="${r * 1.68}"><title>${ANIMAL_NAMES[i]}</title></image>` +
-      (S.par[i] === i ? `<text class="crown" x="${p.x}" y="${p.y - r - 6}" font-size="${r * .8}">👑</text>` : "") + `</g>`;
+      (S.par[i] === i ? `<image class="crown" href="${ICON.crown}" x="${p.x - r * .5}" y="${p.y - r - 4 - r * 1.0}" width="${r}" height="${r}"><title>リーダー</title></image>` : "") + `</g>`;
   }
   const t = $("#forest");
   t.setAttribute("viewBox", `0 0 ${W} ${Math.max(H, 140)}`);
   t.innerHTML = s;
   $("#arr").innerHTML = [...Array(n).keys()].map(i =>
     `<div class="cell${S.chg.includes(i) ? " chg" : ""}${i === S.cur ? " cur" : ""}"><small>${i}</small>${IMG(i)}<span class="p">↑${S.par[i] === i ? "自分" : IMG(S.par[i])}</span></div>`).join("");
-  $("#ops").innerHTML = ops.map((o, q) => `<div class="op${q < S.q || (done && q === S.q) ? " done" : q === S.q ? " now" : ""}">${IMG(o.a)}${o.k === "u" ? " 🤝 " : " ❓ "}${IMG(o.b)}<small>${o.k === "u" ? "なかよし" : "同じ？"}</small></div>`).join("");
+  $("#ops").innerHTML = ops.map((o, q) => `<div class="op${q < S.q || (done && q === S.q) ? " done" : q === S.q ? " now" : ""}">${IMG(o.a)}${o.k === "u" ? ICO("heart", "なかよし") : ICO("q", "同じ？")}${IMG(o.b)}<small>${o.k === "u" ? "なかよし" : "同じ？"}</small></div>`).join("");
   const now = $("#ops").querySelector(".now"); if (now && !quiet) now.scrollIntoView({ block: "nearest" });
   $("#ups").textContent = S.ups; $("#height").textContent = maxD + 1; $("#groups").textContent = roots.length;
 }
@@ -415,7 +420,7 @@ function makeOpts() {
 function reset() {
   stop();
   S = fresh(); gen = run(); pending = null; steps = 0; flash = {}; done = false;
-  phase("じゅんび", "はじめは、みんなが自分ひとりのグループで、自分がリーダー 👑。右の「やることリスト」を上から順にやっていくよ。", "wait");
+  phase("じゅんび", `はじめは、みんなが自分ひとりのグループで、自分がリーダー ${ICO("crown", "王冠")}。右の「やることリスト」を上から順にやっていくよ。`, "wait");
   $("#go").textContent = "スタート";
   paint(); showGuess();
   stableText(m => { quiet = true; let g = 0; do { m(); } while (tick() && g++ < 30000); m(); quiet = false; }, () => reset());
